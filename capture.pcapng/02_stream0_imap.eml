@@ -1,0 +1,27 @@
+Return-Path: <alice@challs.olicyber.it>
+Delivered-To: gabibbo@challs.olicyber.it
+Received: from mail.challs.olicyber.it
+	by mail.challs.olicyber.it with LMTP
+	id VARNKbWSaWLbOgAABvzk0g
+	(envelope-from <alice@challs.olicyber.it>)
+	for <gabibbo@challs.olicyber.it>; Wed, 27 Apr 2022 21:00:05 +0200
+Received: from localhost (localhost [127.0.0.1])
+	by mail.challs.olicyber.it (Postfix) with ESMTP id A46F59A34AB
+	for <gabibbo@challs.olicyber.it>; Wed, 27 Apr 2022 21:00:05 +0200 (CEST)
+Message-ID: <3c5e539f-365f-6472-ec93-f63ddff73c54@challs.olicyber.it>
+Date: Wed, 27 Apr 2022 21:00:05 +0200
+Mime-Version: 1.0
+Content-Language: en-US
+To: Gabibbo <gabibbo@challs.olicyber.it>
+From: Alice <alice@challs.olicyber.it>
+Subject: File segreti
+Content-Type: text/plain; charset=UTF-8; format=flowed
+Content-Transfer-Encoding: 8bit
+
+Ciao Sig. Gabibbo,
+La contatto perché mi servono i file riguardanti il progetto segreto di 
+cui abbiamo parlato nell’ultima riunione.
+
+Cordiali saluti,
+Alice
+

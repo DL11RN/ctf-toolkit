@@ -1,0 +1,100 @@
+
+
+///////////////////////
+SYSTEM
+SOFTWARE
+HKEY_LOCAL_MACHINE
+
+	reg query "HKLM\SYSTEM\CurrentControlSet\Control\ComputerName\ComputerName”
+
+	reg query "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion" /v "*"
+
+	reg query "HKLM\SYSTEM\ControlSet001\Control\TimeZoneInformation”
+
+	reg query "HKLM\SYSTEM\CurrentControlSet\Control\FileSystem"
+
+	reg query "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\NetworkList\Profiles" /s
+
+	reg query "HKLM\SYSTEM\ControlSet001\Control\Network" /s
+
+	reg query "HKLM\SYSTEM\ControlSet001\Services\Tcpip\Parameters\Interfaces" /s
+	
+	reg query "HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\NetworkCards" /s
+
+	reg query "HKEY_LOCAL_MACHINE\SYSTEM\CurrentControlSet\Services\LanmanServer\Shares" /s
+	
+	reg query "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\Uninstall" /s
+	
+	reg query "HKLM\SOFTWARE\Microsoft\Windows\CurrentVersion\App Paths" /s
+	
+	reg query "HKLM\SYSTEM\CurrentControlSet\Control\Windows" /s
+
+///////////////////////
+NDUSER.DAT
+HKEY_CURRENT_USER
+
+	reg query “HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\WordWheelQuery” 
+	
+	reg query "HKCU\Software\Microsoft\Internet Explorer\TypedURLs
+	
+	reg query “HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\RecentDocs”
+
+	1. reg query "HKCU\Software\Microsoft\Office" /f "*" 
+	using one of the office verion ex: 16.0
+	2. reg query "HKCU\Software\Microsoft\Office\16.0\Word" /s
+
+	reg query "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\ComDlg32" /s
+
+	reg query "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\RunMRU"
+	
+	reg query "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\UserAssist" /s
+
+	reg query "HKCU\Software\Microsoft\Windows\CurrentVersion\Run”
+	
+	reg query "HKCU\Software\Microsoft\Windows\CurrentVersion\RunOne”
+
+	reg query "HKLM\Software\Microsoft\Windows\CurrentVersion\Run" /s
+
+	reg query "HKLM\Software\Microsoft\Windows\CurrentVersion\RunOne" /s
+
+	reg query "HKLM\Software\Microsoft\Windows\CurrentVersion" /s  | findstr /i "run*"
+	
+	reg query "HKLM\Software\Microsoft\Windows\CurrentVersion" /f "*run*"
+	
+	reg query "HKCU\SOFTWARE\Microsoft\Office\16.0\Excel\Security\Trusted Documents\TrustRecords”
+	
+	rip.exe -r d:\WS\DAY2\registry\NTUSER.DAT -p msoffice | findstr /i "excel"
+
+//////////////////////
+USB
+
+	reg query "HKLM\SOFTWARE\Microsoft\Windows Portable Devices\Devices" /s
+	
+	reg query "HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\Mountpoints2" /s
+
+	reg query "HKLM\SYSTEM\MountedDevices"
+	
+	reg query "HKLM\Software\Microsoft\Windows NT\CurrentVersion\EMDMgmt" /s
+	
+	reg query "HKLM\SYSTEM\CurrentControlSet\Enum\USB" /s
+	
+	reg query "HKLM\SYSTEM\CurrentControlSet\Control\DeviceClasses" /s
+
+//////////////////////
+USERCLASS.DAT
+"HKEY_CURRENT_USER\SOFTWARE\Classes\”
+
+	reg query "HKEY_CURRENT_USER\SOFTWARE\Classes\Local Settings\Software\Microsoft\Windows\Shell\MuiCache" /s
+
+	reg query "HKEY_CURRENT_USER\SOFTWARE\Classes\Local Settings\Software\Microsoft\Windows\Shell\Bags” /s
+
+////////////////
+
+	reg query "HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\AppCompatCache"
+	
+	reg query "HKLM\SYSTEM\CurrentControlSet\Services\EventLog\Application" /s
+
+	
+
+
+

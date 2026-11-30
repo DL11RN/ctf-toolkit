@@ -15,7 +15,8 @@ Testo con shift → ROT13/Caesar (CyberChef "ROT13 Brute Force").
 nc host port                                  # a mano
 # automatizza (calcoli veloci, molte domande, proof-of-work): templates/nc_client.py
 ```
-Proof-of-Work tipico: "trova X tale che sha256(prefix+X) inizia con N zeri" → script veloce.
+Proof-of-Work ("trova X tale che sha256(prefix+X) inizia con ..."): `python3 templates/pow_solver.py remote HOST PORT`
+→ formati, stima dei tempi e tabella precalcolata in `notes/osint-misc/proof-of-work.md`.
 
 ## Jail / sandbox (pyjail, bash)
 - Leggi quali builtins/caratteri sono filtrati, poi cerca il bypass in `vendor/hacktricks/`.

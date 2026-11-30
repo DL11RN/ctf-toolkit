@@ -26,6 +26,17 @@ xxd sospetto.bin | head      # magic bytes: controlla/ripara header corrotti
 | QR / barcode | `zbarimg` | — |
 | File corrotto | Ripara i magic bytes confrontando con un file sano | `[W]` |
 
+## Approfondimenti e percorsi guidati
+| Hai davanti | Nota | Percorso (tab Percorsi) |
+|---|---|---|
+| Dump di RAM (`.raw .mem .vmem .dmp`) | `notes/forensics/memoria.md` | *Dump di memoria Windows / Linux* |
+| Immagine disco (`.E01 .dd .vmdk .AD1`) | `notes/forensics/disco-e-immagini.md` | *Immagine di disco*, *Dati nascosti nel disco*, *Timeline* |
+| Hive di registro, `.evtx`, Prefetch, `$MFT` | `notes/forensics/artefatti-windows.md` | *Registro di Windows*, *Event log*, *Password e hash* |
+| Backup di telefono, database `.sqlite`/`.db`, plist | `notes/forensics/mobile.md` | *Backup di telefono / app* |
+| Documento o eseguibile sospetto | `notes/reverse/malware-e-documenti.md` | *Documento malevolo* |
+| Scenario "incidente reale" / APT / IOC | `notes/reference/threat-intel-apt29.md` | — |
+Documenti originali (guide, poster SANS, cheat sheet CCDCOE): `docs/README.md`.
+
 ## Regole d'oro
 - Lavora **sempre su una copia** e in una **cartella dedicata** (binwalk -e crea tanti file).
 - Il flag è spesso in metadati, in coda al file, o in un layer nascosto: non saltare le basi.

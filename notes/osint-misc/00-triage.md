@@ -11,7 +11,7 @@
 | Testo strano (base64/32/85, hex, rot) | CyberChef "Magic"; `./search.sh "encoding"` | `[W]` |
 | Prompt Python/shell ristretto | Escape da sandbox/jail (pyjail, bash) | `[HT]` python sandbox, `[W]` |
 | Server da interrogare a mano | `nc host port`; automatizza con pwntools | `templates/nc_client.py` |
-| Proof of Work all'ingresso | Script che risolve il PoW prima di connettersi | `[W]` |
+| Proof of Work all'ingresso ("Too slow", hashcash, `s.xxx`) | `templates/pow_solver.py estimate/remote` | `notes/osint-misc/proof-of-work.md` |
 | Tanti calcoli da fare in fretta | Script di automazione (pwntools `recvuntil`/`sendline`) | — |
 | "Programming challenge" | Risolvi con uno script, non a mano | — |
 

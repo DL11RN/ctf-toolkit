@@ -16,3 +16,13 @@ vendor/pwndbg/
 
 # OS
 .DS_Store
+# file di lavoro durante le sfide
+hash.txt
+tema.txt
+*.npy
+*.npy.json
+mouse.png
+mouse.svg
+notes.db
+mail_estratte/
+frames/

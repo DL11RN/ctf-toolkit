@@ -1,0 +1,1104 @@
+[
+ {
+  "id": "mem-win",
+  "titolo": "Dump di memoria Windows",
+  "cat": "for",
+  "quando": "Ti danno un .raw/.mem/.vmem/.dmp di una macchina Windows",
+  "tags": [
+   "memoria",
+   "ram",
+   "volatility",
+   "dump",
+   "vmem",
+   "lsass",
+   "processi"
+  ],
+  "passi": [
+   {
+    "t": "Flag in chiaro?",
+    "d": "Prima di tutto cerca il formato flag, anche in UTF-16.",
+    "cmd": "strings -n 8 dump.raw | grep -iE 'flag\\{|ctf\\{' ; strings -el -n 8 dump.raw | grep -iE 'flag\\{'",
+    "card": "Dump di RAM Windows: da dove partire"
+   },
+   {
+    "t": "Identifica il sistema",
+    "d": "Versione di Windows e ora dell'acquisizione (vol2: imageinfo/kdbgscan per il profilo).",
+    "cmd": "vol -f dump.raw windows.info",
+    "note": "notes/forensics/memoria.md#Volatility 3 vs 2",
+    "doc": "memguide#4"
+   },
+   {
+    "t": "Elenca i processi in 3 modi",
+    "d": "pslist (lista del kernel), psscan (anche terminati/nascosti), pstree (padre/figlio). Confrontali.",
+    "cmd": "vol -f dump.raw windows.pstree ; vol -f dump.raw windows.psscan",
+    "doc": "memguide#8"
+   },
+   {
+    "t": "Trova l'anomalia",
+    "d": "Nomi storpiati, padre sbagliato, percorso in Temp/ProgramData, processi utente lanciati da browser o Office.",
+    "note": "notes/forensics/memoria.md#Know normal: processi di sistema (Hunt Evil)",
+    "doc": "huntevil#1",
+    "card": "Processo sospetto: riconoscerlo (Hunt Evil)"
+   },
+   {
+    "t": "Riga di comando e console",
+    "d": "Cosa e' stato lanciato e cosa e' stato digitato (spesso la flag o una password).",
+    "cmd": "vol -f dump.raw windows.cmdline ; vol -f dump.raw windows.consoles",
+    "doc": "memguide#15"
+   },
+   {
+    "t": "File interessanti in memoria",
+    "d": "Cerca nomi di file sospetti e prendi l'indirizzo per estrarli.",
+    "cmd": "vol -f dump.raw windows.filescan | grep -iE 'flag|desktop|\\.(txt|zip|png|7z|kdbx)'",
+    "doc": "cc_memntfs#1"
+   },
+   {
+    "t": "Estrai il file o il processo",
+    "d": "dumpfiles con l'indirizzo di filescan; per un processo usa --dump o memmap.",
+    "cmd": "vol -f dump.raw -o out windows.dumpfiles --virtaddr 0x...",
+    "card": "Memory dump (Volatility3)"
+   },
+   {
+    "t": "Credenziali e registro",
+    "d": "Hash degli utenti, segreti LSA, chiavi del registro direttamente dalla RAM.",
+    "cmd": "vol -f dump.raw windows.hashdump ; vol -f dump.raw windows.registry.printkey --key 'Software\\Microsoft\\Windows\\CurrentVersion\\Run'",
+    "doc": "cc_vol#3"
+   },
+   {
+    "t": "Codice iniettato",
+    "d": "malfind trova regioni eseguibili sospette; i dump vanno poi in strings/Ghidra.",
+    "cmd": "vol -f dump.raw -o out windows.malfind --dump",
+    "doc": "cc_vol#6"
+   }
+  ],
+  "poi": [
+   {
+    "id": "hash",
+    "se": "hai trovato hash NTLM o un archivio protetto"
+   },
+   {
+    "id": "registro",
+    "se": "vuoi scavare nelle chiavi di registro"
+   },
+   {
+    "id": "malware",
+    "se": "hai estratto un eseguibile o documento sospetto"
+   },
+   {
+    "id": "stego",
+    "se": "hai estratto un'immagine"
+   }
+  ],
+  "link": [
+   {
+    "t": "MemLabs: laboratori CTF di memory forensics",
+    "url": "https://github.com/stuxnet999/MemLabs"
+   },
+   {
+    "t": "Documentazione Volatility 3",
+    "url": "https://volatility3.readthedocs.io/"
+   },
+   {
+    "t": "HackTricks: metodologia forense",
+    "url": "https://book.hacktricks.xyz/generic-methodologies-and-resources/basic-forensic-methodology"
+   }
+  ]
+ },
+ {
+  "id": "mem-linux",
+  "titolo": "Dump di memoria Linux",
+  "cat": "for",
+  "quando": "Il dump e' di una macchina Linux (LiME, .lime, banner Linux nelle stringhe)",
+  "tags": [
+   "memoria",
+   "linux",
+   "lime",
+   "volatility",
+   "dwarf2json",
+   "bash"
+  ],
+  "passi": [
+   {
+    "t": "Versione esatta del kernel",
+    "cmd": "vol -f dump.lime banners.Banners",
+    "d": "Ti serve per i simboli."
+   },
+   {
+    "t": "Procurati i simboli (ISF)",
+    "d": "Serve il vmlinux con debug info dello stesso kernel (pacchetto -dbg/-dbgsym della distro).",
+    "cmd": "./dwarf2json linux --elf vmlinux > kernel.json && cp kernel.json volatility3/volatility3/symbols/linux/",
+    "note": "notes/forensics/memoria.md#Linux e altri casi"
+   },
+   {
+    "t": "Processi e cronologia bash",
+    "cmd": "vol -f dump.lime linux.pslist ; vol -f dump.lime linux.bash"
+   },
+   {
+    "t": "Se i simboli non si trovano",
+    "d": "Ripiega su strings mirati: comandi, percorsi, chiavi.",
+    "cmd": "strings -n 6 dump.lime | grep -E '^(sudo|curl|wget|echo|openssl|gpg) ' | sort -u"
+   }
+  ],
+  "poi": [
+   {
+    "id": "hash",
+    "se": "trovi /etc/shadow o hash"
+   }
+  ],
+  "link": [
+   {
+    "t": "dwarf2json",
+    "url": "https://github.com/volatilityfoundation/dwarf2json"
+   },
+   {
+    "t": "Documentazione Volatility 3",
+    "url": "https://volatility3.readthedocs.io/"
+   }
+  ]
+ },
+ {
+  "id": "disco",
+  "titolo": "Immagine di disco",
+  "cat": "for",
+  "quando": "Ti danno .E01, .dd, .img, .vmdk, .ova o un .AD1",
+  "tags": [
+   "disco",
+   "e01",
+   "dd",
+   "vmdk",
+   "sleuthkit",
+   "ntfs",
+   "mount"
+  ],
+  "passi": [
+   {
+    "t": "Verifica e metadati",
+    "d": "Hash e campi descrittivi dell'E01 (a volte contengono un indizio).",
+    "cmd": "ewfinfo image.E01 ; ewfverify image.E01",
+    "doc": "ftk2016#53"
+   },
+   {
+    "t": "Partizioni (e buchi)",
+    "cmd": "mmls image.E01",
+    "d": "Annota lo Start di ogni partizione: e' l'offset in settori. Le righe 'Unallocated' sono buchi da controllare.",
+    "note": "notes/forensics/disco-e-immagini.md#Sleuth Kit per livello (senza montare)"
+   },
+   {
+    "t": "Elenca i file, anche cancellati",
+    "cmd": "fls -r -p -o OFFSET image.E01 | grep -viE 'windows/(winsxs|system32)' | less",
+    "d": "Le voci con * sono cancellate.",
+    "card": "Sleuth Kit: file cancellati senza montare"
+   },
+   {
+    "t": "Estrai cio' che serve",
+    "cmd": "icat -o OFFSET image.E01 INODE > file && file file",
+    "doc": "cc_storage#4"
+   },
+   {
+    "t": "Oppure monta in sola lettura",
+    "cmd": "sudo ewfmount image.E01 /mnt/ewf && sudo mount -o ro,loop,show_sys_files,streams_interface=windows,offset=$((OFFSET*512)) /mnt/ewf/ewf1 /mnt/win",
+    "doc": "cc_storage#1",
+    "card": "Montare un E01 / immagine con offset"
+   },
+   {
+    "t": "Cerca nei posti classici",
+    "d": "Desktop, Documents, Downloads, cestino ($Recycle.Bin), cronologia browser, .bash_history, file nascosti.",
+    "cmd": "find /mnt/win/Users -iname '*flag*' -o -iname '*.kdbx' -o -iname '*.zip' 2>/dev/null"
+   },
+   {
+    "t": "Recupera il cancellato",
+    "cmd": "tsk_recover -e -o OFFSET image.E01 recuperati/ ; photorec image.E01",
+    "card": "Carving file (foremost)"
+   }
+  ],
+  "poi": [
+   {
+    "id": "disco-nascosto",
+    "se": "i file 'normali' non bastano"
+   },
+   {
+    "id": "registro",
+    "se": "e' Windows: hive in Windows/System32/config"
+   },
+   {
+    "id": "timeline",
+    "se": "devi ricostruire quando e cosa e' successo"
+   },
+   {
+    "id": "evtx",
+    "se": "ci sono log .evtx"
+   },
+   {
+    "id": "archivio",
+    "se": "trovi archivi protetti"
+   }
+  ],
+  "link": [
+   {
+    "t": "The Sleuth Kit",
+    "url": "https://www.sleuthkit.org/sleuthkit/"
+   },
+   {
+    "t": "Trail of Bits CTF Field Guide: forensics",
+    "url": "https://trailofbits.github.io/ctf/forensics/"
+   }
+  ]
+ },
+ {
+  "id": "disco-nascosto",
+  "titolo": "Dati nascosti nel disco (HPA, slack, ADS, non allocato)",
+  "cat": "for",
+  "quando": "Il file system sembra pulito ma la sfida parla di 'nascosto', 'formattato', 'cancellato'",
+  "tags": [
+   "hpa",
+   "dco",
+   "slack",
+   "ads",
+   "alternate data stream",
+   "unallocated",
+   "nascosto",
+   "carving"
+  ],
+  "passi": [
+   {
+    "t": "Buchi tra le partizioni o dopo l'ultima",
+    "cmd": "mmls disk.img ; ls -l disk.img",
+    "d": "Confronta la dimensione del file con la fine dell'ultima partizione.",
+    "note": "notes/forensics/disco-e-immagini.md#Dati fuori dalle partizioni: HPA, DCO, slack, buchi",
+    "card": "Spazio nascosto: HPA, DCO, slack, buchi tra partizioni"
+   },
+   {
+    "t": "HPA/DCO su un disco fisico",
+    "cmd": "sudo hdparm -N /dev/sdX ; sudo hdparm --dco-identify /dev/sdX",
+    "d": "Se 'max sectors' ha due numeri diversi, una parte del disco e' nascosta.",
+    "doc": "hpa"
+   },
+   {
+    "t": "Estrai e guarda il buco",
+    "cmd": "dd if=disk.img bs=512 skip=INIZIO count=LUNGHEZZA of=buco.bin && file buco.bin && strings buco.bin | head"
+   },
+   {
+    "t": "Slack e spazio non allocato",
+    "cmd": "blkls -s -o OFFSET disk.img > slack.bin ; blkls -o OFFSET disk.img > unalloc.bin ; strings -n 6 slack.bin unalloc.bin | grep -i flag"
+   },
+   {
+    "t": "Alternate Data Streams (NTFS)",
+    "cmd": "fls -r -o OFFSET disk.img | grep ':' ; icat -o OFFSET disk.img INODE-128-4 > stream.bin",
+    "d": "In fls gli ADS appaiono come file:stream; su Windows dir /R.",
+    "doc": "cc_storage#2",
+    "card": "Alternate Data Streams (NTFS)"
+   },
+   {
+    "t": "Carving su cio' che resta",
+    "cmd": "foremost -i unalloc.bin -o carved/ ; binwalk -e buco.bin"
+   }
+  ],
+  "poi": [
+   {
+    "id": "stego",
+    "se": "esce un'immagine"
+   },
+   {
+    "id": "archivio",
+    "se": "esce un archivio protetto"
+   }
+  ],
+  "link": [
+   {
+    "t": "HPA: come si crea e si rileva (imateapot.dev)",
+    "url": "https://imateapot.dev/writing-disk-hpa/"
+   }
+  ]
+ },
+ {
+  "id": "timeline",
+  "titolo": "Timeline: cosa e' successo e quando",
+  "cat": "for",
+  "quando": "Domande tipo 'a che ora', 'quale file e' stato creato per primo', 'cosa ha fatto l'utente'",
+  "tags": [
+   "timeline",
+   "mactime",
+   "plaso",
+   "log2timeline",
+   "mft",
+   "usnjrnl",
+   "timestamp"
+  ],
+  "passi": [
+   {
+    "t": "Bodyfile dal file system",
+    "cmd": "fls -r -m C: -o OFFSET image.E01 > body.txt",
+    "note": "notes/forensics/disco-e-immagini.md#Timeline"
+   },
+   {
+    "t": "Timeline leggibile",
+    "cmd": "mactime -b body.txt -d -z UTC > timeline.csv && grep -i 'NOME_O_ORA' timeline.csv | head",
+    "card": "Timeline con mactime / plaso"
+   },
+   {
+    "t": "Super timeline (registro, log, browser…)",
+    "cmd": "log2timeline.py --storage-file case.plaso image.E01 && psort.py -o dynamic -w super.csv case.plaso",
+    "doc": "siftcs"
+   },
+   {
+    "t": "Journal NTFS: rinomine e cancellazioni",
+    "cmd": "MFTECmd.exe -f $J -m $MFT --csv out",
+    "doc": "zimmerman#1"
+   },
+   {
+    "t": "Occhio al timestomping",
+    "d": "$STANDARD_INFORMATION precedente a $FILE_NAME, o millisecondi tutti a zero: i tempi sono stati falsificati.",
+    "cmd": "istat -o OFFSET image.E01 INODE"
+   }
+  ],
+  "poi": [
+   {
+    "id": "evtx",
+    "se": "devi incrociare con logon ed eventi"
+   }
+  ],
+  "link": [
+   {
+    "t": "Plaso (log2timeline)",
+    "url": "https://plaso.readthedocs.io/"
+   },
+   {
+    "t": "Eric Zimmerman's tools",
+    "url": "https://ericzimmerman.github.io/"
+   }
+  ]
+ },
+ {
+  "id": "registro",
+  "titolo": "Registro di Windows",
+  "cat": "for",
+  "quando": "Hai SAM/SYSTEM/SOFTWARE/NTUSER.DAT (da un'immagine, da un zip o dalla RAM)",
+  "tags": [
+   "registro",
+   "hive",
+   "ntuser",
+   "sam",
+   "system",
+   "userassist",
+   "usb",
+   "persistenza",
+   "regripper"
+  ],
+  "passi": [
+   {
+    "t": "Riconosci la hive",
+    "cmd": "file * ; strings -n 6 NTUSER.DAT | head",
+    "d": "Le hive iniziano con 'regf'. Tieni accanto i .LOG1/.LOG2.",
+    "note": "notes/forensics/artefatti-windows.md#Le hive e dove stanno"
+   },
+   {
+    "t": "Panoramica automatica",
+    "cmd": "rip.pl -r NTUSER.DAT -f ntuser > ntuser.txt ; rip.pl -r SYSTEM -f system > system.txt",
+    "doc": "siftcs",
+    "card": "Registro: leggere le hive da Linux"
+   },
+   {
+    "t": "Rispondi alle domande tipiche",
+    "d": "Nome PC, fuso orario, reti, Run/RunOnce, RecentDocs, RunMRU, TypedURLs, WordWheelQuery.",
+    "note": "notes/forensics/artefatti-windows.md#Chiavi che rispondono alle domande tipiche",
+    "doc": "cc_txt_registry"
+   },
+   {
+    "t": "Programmi eseguiti",
+    "d": "UserAssist ha i nomi in ROT13; poi ShimCache, Amcache (con SHA-1), BAM.",
+    "cmd": "regipy-dump NTUSER.DAT -p '\\Software\\Microsoft\\Windows\\CurrentVersion\\Explorer\\UserAssist'",
+    "note": "notes/forensics/artefatti-windows.md#Prove di esecuzione",
+    "card": "UserAssist: nomi in ROT13"
+   },
+   {
+    "t": "Chiavette USB",
+    "note": "notes/forensics/artefatti-windows.md#USB",
+    "d": "USBSTOR → MountedDevices → MountPoints2 dell'utente.",
+    "card": "Chiavetta USB collegata: quale e quando"
+   },
+   {
+    "t": "Hash degli utenti",
+    "cmd": "secretsdump.py -sam SAM -system SYSTEM LOCAL",
+    "d": "Poi vai al percorso Password e hash."
+   }
+  ],
+  "poi": [
+   {
+    "id": "hash",
+    "se": "hai hash NTLM"
+   },
+   {
+    "id": "timeline",
+    "se": "devi datare gli eventi"
+   }
+  ],
+  "link": [
+   {
+    "t": "RegRipper 3.0",
+    "url": "https://github.com/keydet89/RegRipper3.0"
+   },
+   {
+    "t": "Impacket (secretsdump)",
+    "url": "https://github.com/fortra/impacket"
+   },
+   {
+    "t": "Eric Zimmerman's tools (RECmd, Registry Explorer)",
+    "url": "https://ericzimmerman.github.io/"
+   }
+  ]
+ },
+ {
+  "id": "evtx",
+  "titolo": "Event log (.evtx)",
+  "cat": "for",
+  "quando": "Hai file .evtx o domande su logon, servizi, PowerShell, RDP",
+  "tags": [
+   "evtx",
+   "event log",
+   "4624",
+   "4688",
+   "7045",
+   "powershell",
+   "rdp",
+   "logon"
+  ],
+  "passi": [
+   {
+    "t": "Convertili in testo",
+    "cmd": "evtx_dump.py Security.evtx > security.xml",
+    "note": "notes/forensics/artefatti-windows.md#Event log (.evtx)"
+   },
+   {
+    "t": "Conta gli eventi per ID",
+    "cmd": "grep -oE '<EventID[^>]*>[0-9]+' security.xml | grep -oE '[0-9]+$' | sort | uniq -c | sort -rn | head -20",
+    "card": "Event log .evtx da Linux"
+   },
+   {
+    "t": "Logon: chi, da dove, come",
+    "d": "4624 con Logon Type (3 rete, 10 RDP), 4625 falliti, 4672 admin.",
+    "cmd": "grep -A40 '<EventID>4624' security.xml | grep -E 'TargetUserName|IpAddress|LogonType' | paste - - - | sort | uniq -c"
+   },
+   {
+    "t": "Persistenza e movimento laterale",
+    "d": "7045 servizio installato (PsExec), 4698 task pianificato, 1102 log cancellato.",
+    "doc": "huntevil#2"
+   },
+   {
+    "t": "PowerShell: decodifica gli script",
+    "d": "4104 script block; -EncodedCommand e' base64 di UTF-16LE.",
+    "cmd": "echo 'BASE64' | base64 -d | iconv -f UTF-16LE -t UTF-8",
+    "card": "PowerShell -EncodedCommand / -enc"
+   },
+   {
+    "t": "Caccia automatica (se disponibile)",
+    "cmd": "chainsaw hunt evtx/ -s sigma/ --mapping mappings/sigma-event-logs-all.yml ; hayabusa csv-timeline -d evtx/ -o tl.csv"
+   }
+  ],
+  "poi": [
+   {
+    "id": "timeline",
+    "se": "devi mettere tutto in ordine"
+   },
+   {
+    "id": "malware",
+    "se": "trovi uno script o un binario"
+   }
+  ],
+  "link": [
+   {
+    "t": "python-evtx",
+    "url": "https://github.com/williballenthin/python-evtx"
+   },
+   {
+    "t": "Chainsaw",
+    "url": "https://github.com/WithSecureLabs/chainsaw"
+   },
+   {
+    "t": "Hayabusa",
+    "url": "https://github.com/Yamato-Security/hayabusa"
+   }
+  ]
+ },
+ {
+  "id": "hash",
+  "titolo": "Password e hash",
+  "cat": "crypto",
+  "quando": "Hai hash (NTLM, MD5, SHA, bcrypt, /etc/shadow) o devi trovare una password",
+  "tags": [
+   "hash",
+   "password",
+   "ntlm",
+   "hashcat",
+   "john",
+   "rockyou",
+   "crack"
+  ],
+  "passi": [
+   {
+    "t": "Identifica il tipo",
+    "cmd": "hashid -m 'HASH' ; nth --text 'HASH'",
+    "card": "Identifica un hash",
+    "note": "notes/reference/encoding-e-magic-bytes.md#Hash: riconoscerli dalla lunghezza (hex)"
+   },
+   {
+    "t": "Prova online/offline dei noti",
+    "d": "Hash famosi (password comuni) si trovano gia' craccati: prova prima con rockyou."
+   },
+   {
+    "t": "Cracka con wordlist",
+    "cmd": "hashcat -m 1000 hash.txt vendor/seclists/Passwords/Leaked-Databases/rockyou.txt ; john --wordlist=rockyou.txt hash.txt",
+    "card": "Cracka hash (hashcat, GPU)"
+   },
+   {
+    "t": "Con regole e maschere",
+    "d": "Se il testo suggerisce un formato (es. Nome+anno), usa regole o maschere.",
+    "cmd": "hashcat -m 1000 hash.txt rockyou.txt -r rules/best64.rule ; hashcat -m 0 -a 3 hash.txt 'flag?d?d?d?d'"
+   }
+  ],
+  "poi": [
+   {
+    "id": "archivio",
+    "se": "la password apre un archivio"
+   }
+  ],
+  "link": [
+   {
+    "t": "hashcat: esempi di hash e modalita' (-m)",
+    "url": "https://hashcat.net/wiki/doku.php?id=example_hashes"
+   }
+  ]
+ },
+ {
+  "id": "archivio",
+  "titolo": "Archivi e documenti protetti",
+  "cat": "for",
+  "quando": "zip/rar/7z/pdf/office con password",
+  "tags": [
+   "zip",
+   "rar",
+   "7z",
+   "password",
+   "zip2john",
+   "bkcrack",
+   "pdf",
+   "office"
+  ],
+  "passi": [
+   {
+    "t": "Che cifratura usa?",
+    "cmd": "7z l -slt archivio.zip | grep -E 'Method|Encrypted'",
+    "d": "ZipCrypto + Store/Deflate e un file noto dentro → attacco in chiaro noto (bkcrack), senza password.",
+    "card": "Archivio protetto"
+   },
+   {
+    "t": "Estrai l'hash",
+    "cmd": "zip2john a.zip > h.txt ; rar2john a.rar > h.txt ; 7z2john a.7z > h.txt ; pdf2john f.pdf > h.txt ; office2john d.docx > h.txt"
+   },
+   {
+    "t": "Cracka",
+    "cmd": "john --wordlist=rockyou.txt h.txt && john --show h.txt"
+   },
+   {
+    "t": "Plaintext noto (ZipCrypto)",
+    "d": "Se conosci 12+ byte di un file dentro (es. header PNG), recuperi le chiavi interne.",
+    "cmd": "bkcrack -C a.zip -c img.png -p png_header.bin && bkcrack -C a.zip -k K0 K1 K2 -D sbloccato.zip"
+   }
+  ],
+  "poi": [
+   {
+    "id": "stego",
+    "se": "dentro c'e' un'immagine"
+   }
+  ],
+  "link": [
+   {
+    "t": "bkcrack",
+    "url": "https://github.com/kimci86/bkcrack"
+   }
+  ]
+ },
+ {
+  "id": "pcap",
+  "titolo": "PCAP → flag",
+  "cat": "net",
+  "quando": "Ti danno un .pcap/.pcapng",
+  "tags": [
+   "pcap",
+   "pcapng",
+   "wireshark",
+   "tshark",
+   "zeek",
+   "dns",
+   "http",
+   "esfiltrazione"
+  ],
+  "passi": [
+   {
+    "t": "Panoramica",
+    "cmd": "capinfos cap.pcap ; tshark -r cap.pcap -q -z io,phs",
+    "card": "capinfos: panoramica pcap"
+   },
+   {
+    "t": "Chi parla con chi",
+    "cmd": "tshark -r cap.pcap -q -z conv,tcp ; tshark -n -r cap.pcap -T fields -e ip.src -e ip.dst | sort | uniq -c | sort -rn | head",
+    "note": "notes/network/analisi-avanzata.md#tshark: campi invece di pacchetti",
+    "card": "tshark: estrarre campi e contare"
+   },
+   {
+    "t": "Estrai i file",
+    "cmd": "tshark -r cap.pcap --export-objects http,out_http ; tshark -r cap.pcap --export-objects smb,out_smb",
+    "card": "Estrai file dal pcap"
+   },
+   {
+    "t": "Segui gli stream sospetti",
+    "cmd": "tshark -r cap.pcap -q -z follow,tcp,ascii,0",
+    "card": "Segui uno stream TCP"
+   },
+   {
+    "t": "Credenziali in chiaro",
+    "card": "Credenziali in chiaro",
+    "cmd": "tshark -r cap.pcap -Y 'ftp || telnet || http.authorization || pop || imap' -T fields -e text"
+   },
+   {
+    "t": "Email: allegati",
+    "d": "Inviata = SMTP, letta = IMAP FETCH, copie in Inviati = IMAP APPEND, scaricata = POP3: lo script le ricostruisce tutte.",
+    "cmd": "python3 templates/mail_from_pcap.py cap.pcapng",
+    "card": "Email nel pcap: estrarre gli allegati (SMTP/IMAP/POP)",
+    "note": "notes/network/analisi-avanzata.md#Email nel pcap: SMTP, IMAP, POP3"
+   },
+   {
+    "t": "DNS strano = esfiltrazione",
+    "note": "notes/network/analisi-avanzata.md#Esfiltrazione via DNS: decodifica",
+    "card": "Tante query DNS strane"
+   },
+   {
+    "t": "Traffico USB?",
+    "d": "Se il protocollo e' USB / USBHID: percorso dedicato.",
+    "card": "USB catturato: tastiera (HID)"
+   },
+   {
+    "t": "Cifrato TLS?",
+    "card": "Traffico TLS cifrato",
+    "note": "notes/network/analisi-avanzata.md#TLS"
+   }
+  ],
+  "poi": [
+   {
+    "id": "usb",
+    "se": "il pcap contiene USB"
+   },
+   {
+    "id": "stego",
+    "se": "estrai immagini"
+   },
+   {
+    "id": "archivio",
+    "se": "estrai archivi protetti"
+   },
+   {
+    "id": "malware",
+    "se": "estrai eseguibili o documenti"
+   }
+  ],
+  "link": [
+   {
+    "t": "Zeek: documentazione",
+    "url": "https://docs.zeek.org/"
+   },
+   {
+    "t": "Malware-Traffic-Analysis.net (pcap di esercizio)",
+    "url": "https://www.malware-traffic-analysis.net/"
+   }
+  ]
+ },
+ {
+  "id": "usb",
+  "titolo": "USB nel pcap (tastiera, mouse, webcam, chiavetta)",
+  "cat": "net",
+  "quando": "Il pcap/pcapng ha protocollo USB o USBHID (catture USBPcap o usbmon)",
+  "tags": [
+   "usb",
+   "hid",
+   "tastiera",
+   "keyboard",
+   "mouse",
+   "webcam",
+   "uvc",
+   "usbpcap",
+   "usbmon",
+   "capdata"
+  ],
+  "passi": [
+   {
+    "t": "Quale dispositivo parla?",
+    "cmd": "python3 templates/usb_hid.py info cap.pcapng\n# a mano: cat cap.pcapng | tshark -r - -T fields -e usb.src -e usb.data_len | sort | uniq -c | sort -rn | head",
+    "d": "I pacchetti dal dispositivo verso host (es. 1.11.1) sono i dati; quelli al tempo 0 sono descrittori."
+   },
+   {
+    "t": "Che dispositivo e'?",
+    "d": "Guarda i descrittori (GET DESCRIPTOR): bInterfaceClass 3 = HID (protocollo 1 tastiera, 2 mouse), 0x0e = video (webcam), 8 = mass storage.",
+    "cmd": "tshark -r cap.pcapng -Y 'usb.bInterfaceClass' -T fields -e usb.src -e usb.bInterfaceClass -e usb.bInterfaceProtocol"
+   },
+   {
+    "t": "Lunghezza dei dati",
+    "d": "USBPcap: header 27 byte (+4 = mouse, +8 = tastiera). usbmon Linux: header 64 byte.",
+    "cmd": "tshark -r cap.pcapng -Y 'usb.src==\"1.11.1\"' -T fields -e usb.capdata -e usbhid.data | head"
+   },
+   {
+    "t": "Tastiera → testo digitato",
+    "d": "Report da 8 byte: [modificatori, 0, tasto1..tasto6]; 0x02/0x20 = Shift.",
+    "cmd": "python3 templates/usb_hid.py keyboard cap.pcapng 1.5.1",
+    "card": "USB catturato: tastiera (HID)"
+   },
+   {
+    "t": "Mouse → disegno",
+    "d": "Report da 4 byte: [pulsanti, dx, dy, rotella] con segno; sommi gli spostamenti e disegni i punti col tasto premuto.",
+    "cmd": "python3 templates/usb_hid.py mouse cap.pcapng 1.11.1",
+    "card": "USB catturato: mouse (HID)"
+   },
+   {
+    "t": "Webcam → fotogrammi",
+    "d": "MJPEG su UVC: togli l'header di ogni pacchetto (primo byte = lunghezza), concatena e taglia tra FFD8 e FFD9.",
+    "cmd": "python3 templates/usb_hid.py webcam cap.pcapng 1.1.1",
+    "card": "USB catturato: webcam (UVC/MJPEG)"
+   },
+   {
+    "t": "Chiavetta (mass storage)",
+    "d": "Bulk transfer con comandi SCSI: i blocchi letti/scritti contengono file system o file interi.",
+    "cmd": "tshark -r cap.pcapng -Y 'usb.capdata && usb.data_len>500' -T fields -e usb.capdata | tr -d ':\\n' | xxd -r -p > dati.bin && binwalk -e dati.bin"
+   }
+  ],
+  "poi": [
+   {
+    "id": "stego",
+    "se": "dai fotogrammi o dal disegno esce un'immagine strana"
+   }
+  ],
+  "link": [
+   {
+    "t": "Specifica USB HID: tabella dei codici tasto (Usage Tables)",
+    "url": "https://usb.org/document-library/hid-usage-tables-15"
+   }
+  ]
+ },
+ {
+  "id": "stego",
+  "titolo": "Immagine stego",
+  "cat": "for",
+  "quando": "Ti danno un'immagine (o ne estrai una) che 'sembra normale'",
+  "tags": [
+   "stego",
+   "steganografia",
+   "png",
+   "jpg",
+   "bmp",
+   "lsb",
+   "zsteg",
+   "steghide",
+   "exif"
+  ],
+  "passi": [
+   {
+    "t": "Tipo reale e metadati",
+    "cmd": "file img ; exiftool img",
+    "card": "exiftool: metadati"
+   },
+   {
+    "t": "Stringhe e dati in coda",
+    "cmd": "strings -n 6 img | tail ; binwalk img",
+    "d": "Dopo IEND (PNG) o FFD9 (JPEG) non dovrebbe esserci nulla.",
+    "card": "binwalk: analisi e estrazione"
+   },
+   {
+    "t": "Struttura PNG",
+    "cmd": "pngcheck -v img.png",
+    "card": "PNG: verifica integrità",
+    "d": "CRC sbagliati = altezza/larghezza modificate: correggile per vedere la parte nascosta."
+   },
+   {
+    "t": "LSB (PNG/BMP)",
+    "cmd": "zsteg -a img.png | head -40",
+    "card": "Stego LSB (zsteg)",
+    "d": "Anche il malware reale lo usa: APT29 nascondeva dati zlib negli LSB di BMP.",
+    "note": "notes/reference/threat-intel-apt29.md#APT29 in sintesi (advisory dicembre 2023)"
+   },
+   {
+    "t": "Piani di bit a vista",
+    "card": "Ispezione visiva (stegsolve)"
+   },
+   {
+    "t": "JPEG con password",
+    "cmd": "steghide extract -sf img.jpg -p '' ; stegseek img.jpg rockyou.txt",
+    "card": "Stego con password (steghide/stegseek)"
+   }
+  ],
+  "poi": [
+   {
+    "id": "archivio",
+    "se": "esce un archivio protetto"
+   }
+  ],
+  "link": [
+   {
+    "t": "zsteg",
+    "url": "https://github.com/zed-0xff/zsteg"
+   },
+   {
+    "t": "stegseek",
+    "url": "https://github.com/RickdeJager/stegseek"
+   }
+  ]
+ },
+ {
+  "id": "malware",
+  "titolo": "Documento o eseguibile sospetto",
+  "cat": "rev",
+  "quando": "Hai un .doc(m)/.xls(m)/.pdf/.rtf/.js/.ps1 o un .exe/.dll da analizzare",
+  "tags": [
+   "malware",
+   "macro",
+   "vba",
+   "olevba",
+   "pdf",
+   "powershell",
+   "exe",
+   "floss",
+   "capa"
+  ],
+  "passi": [
+   {
+    "t": "Che cos'e' davvero",
+    "cmd": "file sample ; exiftool sample ; sha256sum sample",
+    "note": "notes/reverse/malware-e-documenti.md#Prima di tutto (non eseguire!)"
+   },
+   {
+    "t": "Office: macro",
+    "cmd": "olevba sample.docm ; oledump.py sample.doc",
+    "card": "Documento Office con macro",
+    "doc": "siftremnux#1"
+   },
+   {
+    "t": "PDF: JavaScript e oggetti",
+    "cmd": "pdfid sample.pdf ; pdf-parser.py -s javascript sample.pdf",
+    "note": "notes/reverse/malware-e-documenti.md#RTF, PDF, email",
+    "card": "PDF malevolo: oggetti e JavaScript"
+   },
+   {
+    "t": "Deoffusca il payload",
+    "d": "Base64 (PowerShell = UTF-16LE), XOR, char codes, concatenazioni: tab Strumenti → Decoder → Auto, o CyberChef.",
+    "card": "Testo strano / catena di encoding"
+   },
+   {
+    "t": "Eseguibile: capacita' e stringhe",
+    "cmd": "floss sample.exe ; capa sample.exe",
+    "card": "FLOSS: stringhe offuscate"
+   },
+   {
+    "t": "Packer / .NET / Python",
+    "cmd": "upx -d sample.exe ; pyinstxtractor.py sample.exe",
+    "note": "notes/reverse/malware-e-documenti.md#Eseguibili Windows (PE)"
+   },
+   {
+    "t": "Indicatori da riportare",
+    "d": "URL, IP, nomi file, mutex, chiavi di registro: spesso la flag e' uno di questi o e' nel C2.",
+    "note": "notes/reference/threat-intel-apt29.md#Lavorare con IOC in una sfida",
+    "card": "Threat intel: IOC e TTP in una sfida"
+   }
+  ],
+  "poi": [
+   {
+    "id": "pcap",
+    "se": "hai anche il traffico del malware"
+   }
+  ],
+  "link": [
+   {
+    "t": "oletools",
+    "url": "https://github.com/decalage2/oletools"
+   },
+   {
+    "t": "REMnux: documentazione degli strumenti",
+    "url": "https://docs.remnux.org/"
+   }
+  ]
+ },
+ {
+  "id": "mobile",
+  "titolo": "Backup di telefono / app",
+  "cat": "mob",
+  "quando": "Ti danno un backup Android (.ab, tar) o iOS (Manifest.db), un database di app o un .apk",
+  "tags": [
+   "android",
+   "ios",
+   "backup",
+   "sqlite",
+   "whatsapp",
+   "plist",
+   "aleapp",
+   "ileapp"
+  ],
+  "passi": [
+   {
+    "t": "Riconosci il formato",
+    "note": "notes/forensics/mobile.md#Riconoscere cosa hai",
+    "doc": "smartphone#1"
+   },
+   {
+    "t": "Report automatico",
+    "cmd": "python3 aleapp.py -t tar -i backup.tar -o report/ ; python3 ileapp.py -t itunes -i backup_dir -o report/",
+    "card": "Backup Android/iOS e database delle app"
+   },
+   {
+    "t": "Trova il database giusto",
+    "note": "notes/forensics/mobile.md#Database che contano",
+    "doc": "iosapps#1"
+   },
+   {
+    "t": "Interroga SQLite (con il WAL accanto)",
+    "cmd": "sqlite3 db.sqlite '.tables' ; sqlite3 db.sqlite '.dump' | grep -i flag ; strings db.sqlite-wal | grep -i flag",
+    "note": "notes/forensics/mobile.md#SQLite in pratica",
+    "card": "SQLite: cercare la flag ovunque"
+   },
+   {
+    "t": "APK",
+    "card": "APK Android: da dove partire"
+   }
+  ],
+  "poi": [
+   {
+    "id": "stego",
+    "se": "trovi foto"
+   }
+  ],
+  "link": [
+   {
+    "t": "ALEAPP",
+    "url": "https://github.com/abrignoni/ALEAPP"
+   },
+   {
+    "t": "iLEAPP",
+    "url": "https://github.com/abrignoni/iLEAPP"
+   }
+  ]
+ },
+ {
+  "id": "servizio-nc",
+  "titolo": "Servizio nc: dal proof of work alla flag",
+  "cat": "misc",
+  "quando": "La sfida e' 'nc host porta'",
+  "tags": [
+   "nc",
+   "netcat",
+   "pow",
+   "restricted shell",
+   "password",
+   "binario"
+  ],
+  "passi": [
+   {
+    "t": "Guarda a mano cosa succede",
+    "cmd": "nc host porta",
+    "card": "Connessione manuale"
+   },
+   {
+    "t": "Proof of work all'ingresso?",
+    "cmd": "python3 templates/pow_solver.py remote host porta --interactive",
+    "card": "Proof of Work: riconosci e risolvi"
+   },
+   {
+    "t": "Shell finta: enumera i comandi",
+    "card": "Shell finta / restricted shell"
+   },
+   {
+    "t": "Password richiesta: e' nel binario?",
+    "card": "Chiede una password: è hardcoded?"
+   },
+   {
+    "t": "La flag vera e' sul server",
+    "card": "getenv(\"FLAG\"): il flag nel binario è di test"
+   },
+   {
+    "t": "Automatizza",
+    "card": "pwntools: prompt senza newline"
+   }
+  ],
+  "poi": [],
+  "link": []
+ },
+ {
+  "id": "web-http",
+  "titolo": "Web: dalla richiesta giusta alla vulnerabilita'",
+  "cat": "web",
+  "quando": "Hai un URL e nessun indizio evidente",
+  "tags": [
+   "web",
+   "http",
+   "header",
+   "cookie",
+   "robots",
+   "sorgente"
+  ],
+  "passi": [
+   {
+    "t": "Guarda tutto della risposta",
+    "card": "Sfide 'protocollo HTTP': la flag non è sempre nel body"
+   },
+   {
+    "t": "Probe automatico",
+    "card": "Probe automatico di tutti i posti della flag"
+   },
+   {
+    "t": "Sorgente, robots, file nascosti",
+    "card": "Come approcciare una web"
+   },
+   {
+    "t": "Cookie e token",
+    "card": "Token a tre parti xxx.yyy.zzz"
+   },
+   {
+    "t": "Input che finisce nel DB / template / comando",
+    "card": "Login o query che tocca il DB"
+   }
+  ],
+  "poi": [],
+  "link": []
+ },
+ {
+  "id": "crypto-rsa",
+  "titolo": "RSA: da n, e, c alla flag",
+  "cat": "crypto",
+  "quando": "Ti danno n, e, c (o una chiave pubblica) e magari un servizio",
+  "tags": [
+   "rsa",
+   "n",
+   "e",
+   "c",
+   "oracolo",
+   "factordb"
+  ],
+  "passi": [
+   {
+    "t": "Prova gli attacchi automatici",
+    "card": "RSA: attacchi automatici (RsaCtfTool)"
+   },
+   {
+    "t": "e piccolo?",
+    "card": "RSA: e piccolo (3/5), msg corto"
+   },
+   {
+    "t": "n fattorizzabile?",
+    "card": "RSA: fattorizza n"
+   },
+   {
+    "t": "d piccolo / chiavi correlate",
+    "card": "RSA: d piccolo"
+   },
+   {
+    "t": "C'e' un servizio che decifra?",
+    "card": "Oracolo RSA: blinding"
+   }
+  ],
+  "poi": [],
+  "link": []
+ }
+]

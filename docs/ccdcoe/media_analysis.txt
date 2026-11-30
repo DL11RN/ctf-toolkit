@@ -1,0 +1,33 @@
+imageMounter.py /cases/DAY1/image.E01 /mnt/ewf/
+?
+umount /mnt/ewf/0
+?
+umount /mnt/ewf_2023_06_25 14_ 58
+?
+ewfmount f raw image.E01 /mnt/ewf_mount/
+
+cd /cases/DAY1/
+
+mmls /mnt/ewf_mount/ewf1
+
+fsstat -o 0001026048 image.E01
+
+fls -o 1026048 image.E01 84014 | grep exe
+
+fls -r -o 1026048 image.E01 | grep exe
+
+fls -l -o 1026048 image.E01
+
+fls -o 1026048 image.E01 94014 | grep exe
+
+fls -r -o 1026048 image.E01 | grep sihost.exe
+
+ffind -a image.E01 -o 1026048 381992
+
+
+istat image.E01 -o 1026048 381992
+
+
+icat -f ntfs image.E01 o 1026048 381992 > sihost.exe
+
+sha1sum sihost.exe

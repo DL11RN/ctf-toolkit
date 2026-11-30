@@ -1,0 +1,29 @@
+Examples
+To create an MD5 index file for NIST NSRL:
+
+   # hfind -i nsrl-md5 /cases/DAY2/NSRLFile.txt
+
+To lookup a value in the NSRL:
+
+   # hfind /cases/DAY2/NSRLFile.txt 76b1f4de1522c20b67acc132937cf82e
+   
+You can even do both SHA-1 and MD5 if you want:
+
+   # hfind -i nsrl-sha1 /cases/DAY2/NSRLFile.txt 
+
+   # hfind /cases/DAY2/NSRLFile.txt 76b1f4de1522c20b67acc132937cf82e
+
+   
+To make a database of critical binaries of a trusted system, use ’md5sum’:
+
+   # md5sum /bin/* /sbin/* /usr/bin/* /usr/bin/* /usr/local/bin/* /usr/local/sbin/* > system.md5
+
+   # hfind -i md5sum system.md5
+
+To look entries up, the following will work:
+
+   # hfind system.md5 76b1f4de1522c20b67acc132937cf82e
+   
+
+   # md5sum -q /bin/* | hfind system.md5
+  

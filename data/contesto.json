@@ -1,0 +1,793 @@
+[
+ {
+  "id": "rsa",
+  "label": "RSA",
+  "cats": [
+   "crypto"
+  ],
+  "terms": [
+   "rsa",
+   "n",
+   "e",
+   "c",
+   "modulo",
+   "modulus",
+   "esponente",
+   "exponent",
+   "65537",
+   "phi",
+   "totient",
+   "pem",
+   "chiave pubblica",
+   "public key",
+   "fattorizzare",
+   "factor",
+   "primi",
+   "primes"
+  ],
+  "hint": "Ti danno n, e, c? È RSA: vedi crypto/00-triage (e piccolo, n fattorizzabile, Wiener, oracolo)."
+ },
+ {
+  "id": "oracle",
+  "label": "Oracolo",
+  "cats": [
+   "crypto"
+  ],
+  "terms": [
+   "oracolo",
+   "oracle",
+   "decrypt",
+   "decifra",
+   "decifrare",
+   "give me something",
+   "firma",
+   "sign",
+   "signing",
+   "padding valido",
+   "parity",
+   "pari dispari"
+  ],
+  "hint": "Un servizio che decifra/firma per te: blinding (RSA), padding oracle, parity oracle. Vedi crypto/cheatsheet."
+ },
+ {
+  "id": "xor",
+  "label": "XOR",
+  "cats": [
+   "crypto",
+   "rev",
+   "misc"
+  ],
+  "terms": [
+   "xor",
+   "^",
+   "chiave ripetuta",
+   "repeating key",
+   "single byte",
+   "otp",
+   "one time pad",
+   "keystream",
+   "0xff"
+  ],
+  "hint": "XOR è simmetrico: chiave = cifrato ^ chiaro. Prova il prefisso flag{ o la brute a 1 byte (tab Strumenti)."
+ },
+ {
+  "id": "affine",
+  "label": "Affine / mod 256",
+  "cats": [
+   "crypto"
+  ],
+  "terms": [
+   "affine",
+   "& 0xff",
+   "mod 256",
+   "inverso modulare",
+   "dispari",
+   "odd",
+   "2*random"
+  ],
+  "hint": "(m*x+q) mod 256 con m dispari è invertibile: templates/affine_break.py."
+ },
+ {
+  "id": "aes",
+  "label": "AES / blocchi",
+  "cats": [
+   "crypto"
+  ],
+  "terms": [
+   "aes",
+   "ecb",
+   "cbc",
+   "ctr",
+   "gcm",
+   "iv",
+   "nonce",
+   "blocco",
+   "block",
+   "padding",
+   "pkcs7"
+  ],
+  "hint": "Cifrari a blocchi: vedi la tabella AES in crypto/00-triage."
+ },
+ {
+  "id": "encoding",
+  "label": "Encoding",
+  "cats": [
+   "misc",
+   "crypto",
+   "util"
+  ],
+  "terms": [
+   "base64",
+   "base32",
+   "base85",
+   "hex",
+   "esadecimale",
+   "rot13",
+   "rot",
+   "caesar",
+   "cesare",
+   "morse",
+   "url encode",
+   "testo strano",
+   "codifica",
+   "decode",
+   "decodifica",
+   "ascii",
+   "0 e 1",
+   "zeri e uni"
+  ],
+  "hint": "Testo strano? Tab Strumenti > Auto, oppure CyberChef Magic."
+ },
+ {
+  "id": "endian",
+  "label": "Endianness",
+  "cats": [
+   "crypto",
+   "rev"
+  ],
+  "terms": [
+   "endianness",
+   "little endian",
+   "big endian",
+   "qword",
+   "0x",
+   "byte order",
+   "al contrario",
+   "swap"
+  ],
+  "hint": "Su x86-64 i numeri in memoria sono little-endian: leggi i byte al contrario (tab Strumenti > Intero → byte)."
+ },
+ {
+  "id": "hash",
+  "label": "Hash / password crack",
+  "cats": [
+   "crypto",
+   "for"
+  ],
+  "terms": [
+   "hash",
+   "md5",
+   "sha1",
+   "sha256",
+   "bcrypt",
+   "crack",
+   "john",
+   "hashcat",
+   "rockyou",
+   "wordlist",
+   "zip protetto",
+   "password zip"
+  ],
+  "hint": "Identifica l'hash dalla lunghezza (vedi Riferimenti), poi john/hashcat. Archivi: zip2john."
+ },
+ {
+  "id": "password",
+  "label": "Password richiesta",
+  "cats": [
+   "rev",
+   "misc"
+  ],
+  "terms": [
+   "password",
+   "wrong password",
+   "password:",
+   "login",
+   "strcmp",
+   "strncmp",
+   "checkpassword",
+   "access denied",
+   "pin",
+   "serial",
+   "licenza"
+  ],
+  "hint": "Il binario confronta la password? Spesso è in chiaro: strings | grep, o la funzione di check in Ghidra."
+ },
+ {
+  "id": "fakeshell",
+  "label": "Shell finta / jail",
+  "cats": [
+   "misc",
+   "rev"
+  ],
+  "terms": [
+   "command not found",
+   "restricted",
+   "jail",
+   "pyjail",
+   "sandbox",
+   "nc",
+   "netcat",
+   "prompt",
+   "whoami"
+  ],
+  "hint": "Match esatto sulla riga = shell finta: enumera i comandi accettati e cerca il binario."
+ },
+ {
+  "id": "envflag",
+  "label": "Flag in env var",
+  "cats": [
+   "rev"
+  ],
+  "terms": [
+   "getenv",
+   "env",
+   "environment",
+   "variabile d'ambiente",
+   "test flag",
+   "this_is_a_test_flag"
+  ],
+  "hint": "getenv(\"FLAG\"): la flag vera è sul server remoto, quella nel binario è di test."
+ },
+ {
+  "id": "unreachable",
+  "label": "Funzione mai raggiunta",
+  "cats": [
+   "rev"
+  ],
+  "terms": [
+   "print_flag",
+   "get_flag",
+   "non chiamata",
+   "irraggiungibile",
+   "sleep",
+   "attesa",
+   "lento",
+   "infinito",
+   "punti",
+   "crash",
+   "ricorsione"
+  ],
+  "hint": "Esiste print_flag? Chiamala in gdb, azzera i sleep con LD_PRELOAD, o decodifica statica se usa costanti."
+ },
+ {
+  "id": "decompile",
+  "label": "Reverse",
+  "cats": [
+   "rev"
+  ],
+  "terms": [
+   "ghidra",
+   "ida",
+   "radare",
+   "r2",
+   "decompilare",
+   "decompile",
+   "disassemble",
+   "objdump",
+   "elf",
+   "crackme",
+   "keygen",
+   "strings"
+  ],
+  "hint": "file, strings, poi Ghidra: trova la funzione che confronta l'input o stampa la flag."
+ },
+ {
+  "id": "symbolic",
+  "label": "Vincoli",
+  "cats": [
+   "rev"
+  ],
+  "terms": [
+   "angr",
+   "z3",
+   "vincoli",
+   "constraints",
+   "symbolic",
+   "simbolica",
+   "carattere per carattere",
+   "validatore"
+  ],
+  "hint": "Tanti controlli sull'input: z3 o angr (templates/)."
+ },
+ {
+  "id": "http",
+  "label": "Richieste HTTP",
+  "cats": [
+   "web"
+  ],
+  "terms": [
+   "requests",
+   "http",
+   "get",
+   "post",
+   "head",
+   "options",
+   "put",
+   "patch",
+   "params",
+   "header",
+   "headers",
+   "allow",
+   "verbo",
+   "method",
+   "curl",
+   "json",
+   "form",
+   "urlencoded"
+  ],
+  "hint": "Sfida 'fai la richiesta giusta': web/http-requests.md. Guarda body, header, cookie, Allow, Location."
+ },
+ {
+  "id": "cookie",
+  "label": "Cookie / sessione",
+  "cats": [
+   "web"
+  ],
+  "terms": [
+   "cookie",
+   "cookies",
+   "sessione",
+   "session",
+   "token",
+   "set-cookie",
+   "jwt"
+  ],
+  "hint": "Serve conservare lo stato: requests.Session(). Token a tre parti xxx.yyy.zzz = JWT."
+ },
+ {
+  "id": "webvuln",
+  "label": "Vulnerabilità web",
+  "cats": [
+   "web"
+  ],
+  "terms": [
+   "login",
+   "form",
+   "query",
+   "database",
+   "template",
+   "upload",
+   "admin bot",
+   "redirect",
+   "api",
+   "graphql",
+   "php",
+   "flask",
+   "node"
+  ],
+  "hint": "Apri la tabella 'se osservo X' in web/00-triage."
+ },
+ {
+  "id": "stego",
+  "label": "Immagini / stego",
+  "cats": [
+   "for"
+  ],
+  "terms": [
+   "png",
+   "jpg",
+   "jpeg",
+   "bmp",
+   "gif",
+   "immagine",
+   "image",
+   "foto",
+   "stego",
+   "steganografia",
+   "lsb",
+   "zsteg",
+   "steghide",
+   "exif",
+   "metadati"
+  ],
+  "hint": "exiftool, binwalk, zsteg (PNG/BMP), steghide (JPG)."
+ },
+ {
+  "id": "pcap",
+  "label": "PCAP / rete",
+  "cats": [
+   "net",
+   "for"
+  ],
+  "terms": [
+   "pcap",
+   "pcapng",
+   "wireshark",
+   "tshark",
+   "traffico",
+   "traffic",
+   "dns",
+   "icmp",
+   "usb",
+   "stream",
+   "tcp",
+   "udp"
+  ],
+  "hint": "Gerarchia protocolli (tshark -z io,phs), poi Follow Stream / Export Objects."
+ },
+ {
+  "id": "memory",
+  "label": "Memory dump",
+  "cats": [
+   "for"
+  ],
+  "terms": [
+   "memory",
+   "memoria",
+   "dump",
+   "raw",
+   "vmem",
+   "volatility",
+   "lsass",
+   "processi"
+  ],
+  "hint": "Volatility3: pslist, cmdline, filescan, dumpfiles."
+ },
+ {
+  "id": "archive",
+  "label": "File / archivi",
+  "cats": [
+   "for",
+   "misc"
+  ],
+  "terms": [
+   "zip",
+   "rar",
+   "7z",
+   "tar",
+   "archivio",
+   "allegato",
+   "file sconosciuto",
+   "magic bytes",
+   "header corrotto",
+   "binwalk",
+   "corrotto"
+  ],
+  "hint": "file, xxd | head (magic bytes, vedi Riferimenti), binwalk -e."
+ },
+ {
+  "id": "osint",
+  "label": "OSINT",
+  "cats": [
+   "osint"
+  ],
+  "terms": [
+   "osint",
+   "username",
+   "email",
+   "dominio",
+   "domain",
+   "whois",
+   "geolocalizza",
+   "coordinate",
+   "street view",
+   "foto luogo"
+  ],
+  "hint": "Solo fonti pubbliche: metadati, whois/DNS, crt.sh, Wayback."
+ },
+ {
+  "id": "blockchain",
+  "label": "Blockchain",
+  "cats": [
+   "bc"
+  ],
+  "terms": [
+   "solidity",
+   "smart contract",
+   "ethereum",
+   "web3",
+   "contratto",
+   "reentrancy",
+   "tx.origin",
+   "delegatecall"
+  ],
+  "hint": "Leggi il contratto: vedi blockchain/00-triage."
+ },
+ {
+  "id": "flagformat",
+  "label": "Formato flag",
+  "cats": [
+   "meta",
+   "ref"
+  ],
+  "terms": [
+   "flag{",
+   "ccit{",
+   "formato flag",
+   "regex flag",
+   "dove la flag"
+  ],
+  "hint": "Cerca sempre il pattern del flag ovunque (Riferimenti > regex)."
+ },
+ {
+  "id": "pow",
+  "label": "Proof of Work",
+  "cats": [
+   "misc"
+  ],
+  "terms": [
+   "proof of work",
+   "pow",
+   "too slow",
+   "hashcash",
+   "kctf",
+   "pwn.red",
+   "redpwn",
+   "xxxx",
+   "****",
+   "leading zero",
+   "zero bits",
+   "starts with",
+   "give me x",
+   "sha256(",
+   "md5(",
+   "bytes.fromhex",
+   "troppo lento"
+  ],
+  "hint": "Il server chiede un hash con una condizione: templates/pow_solver.py (estimate per la stima, remote per tutti i round). Tab Strumenti > Proof of Work."
+ },
+ {
+  "id": "disk",
+  "label": "Immagine di disco",
+  "cats": [
+   "for"
+  ],
+  "terms": [
+   "e01",
+   "ewf",
+   "dd",
+   "img",
+   "vmdk",
+   "ova",
+   "ad1",
+   "disco",
+   "disk",
+   "partizione",
+   "partition",
+   "ntfs",
+   "ext4",
+   "fat32",
+   "mmls",
+   "fls",
+   "cancellato",
+   "cancellati",
+   "deleted",
+   "formattato"
+  ],
+  "hint": "Disco: mmls per l'offset, fls/icat senza montare. Percorso: Immagine di disco."
+ },
+ {
+  "id": "hidden",
+  "label": "Dati nascosti nel disco",
+  "cats": [
+   "for"
+  ],
+  "terms": [
+   "hpa",
+   "dco",
+   "host protected area",
+   "slack",
+   "non allocato",
+   "unallocated",
+   "ads",
+   "alternate data stream",
+   "nascosto nel disco",
+   "settori"
+  ],
+  "hint": "Fuori dalle partizioni (HPA/buchi), nello slack o negli ADS NTFS."
+ },
+ {
+  "id": "registry",
+  "label": "Registro di Windows",
+  "cats": [
+   "for"
+  ],
+  "terms": [
+   "registro",
+   "registry",
+   "hive",
+   "ntuser",
+   "ntuser.dat",
+   "sam",
+   "usrclass",
+   "amcache",
+   "shimcache",
+   "userassist",
+   "regedit",
+   "runmru",
+   "shellbags"
+  ],
+  "hint": "Hive: RegRipper per la panoramica, chiavi tipiche in notes/forensics/artefatti-windows."
+ },
+ {
+  "id": "evtx",
+  "label": "Event log Windows",
+  "cats": [
+   "for"
+  ],
+  "terms": [
+   "evtx",
+   "event log",
+   "eventi",
+   "4624",
+   "4625",
+   "4688",
+   "7045",
+   "4104",
+   "logon",
+   "sysmon",
+   "security.evtx",
+   "rdp"
+  ],
+  "hint": "evtx_dump → conta gli EventID → filtra 4624/7045/4104."
+ },
+ {
+  "id": "timeline",
+  "label": "Timeline",
+  "cats": [
+   "for"
+  ],
+  "terms": [
+   "timeline",
+   "a che ora",
+   "orario",
+   "timestamp",
+   "mactime",
+   "plaso",
+   "log2timeline",
+   "mft",
+   "usnjrnl",
+   "timestomp",
+   "cronologia"
+  ],
+  "hint": "mactime per il file system, plaso per tutto il resto."
+ },
+ {
+  "id": "usb",
+  "label": "USB nel pcap",
+  "cats": [
+   "net"
+  ],
+  "terms": [
+   "usb",
+   "hid",
+   "usbhid",
+   "usbpcap",
+   "usbmon",
+   "capdata",
+   "tastiera",
+   "keyboard",
+   "mouse",
+   "webcam",
+   "uvc",
+   "mjpeg",
+   "urb"
+  ],
+  "hint": "Capisci il dispositivo (info), poi templates/usb_hid.py keyboard/mouse/webcam."
+ },
+ {
+  "id": "mobile",
+  "label": "Telefono / app",
+  "cats": [
+   "mob",
+   "for"
+  ],
+  "terms": [
+   "android",
+   "ios",
+   "iphone",
+   "backup",
+   "adb",
+   "manifest.db",
+   "sqlite",
+   "whatsapp",
+   "sms",
+   "plist",
+   "apk",
+   "aleapp",
+   "ileapp",
+   "telegram"
+  ],
+  "hint": "Backup → database SQLite (con -wal) e plist. ALEAPP/iLEAPP per il report."
+ },
+ {
+  "id": "maldoc",
+  "label": "Documento / malware",
+  "cats": [
+   "rev",
+   "for"
+  ],
+  "terms": [
+   "macro",
+   "vba",
+   "docm",
+   "xlsm",
+   "olevba",
+   "oledump",
+   "rtf",
+   "pdf malevolo",
+   "javascript pdf",
+   "dropper",
+   "malware",
+   "powershell",
+   "encodedcommand",
+   "offuscato",
+   "exe sospetto"
+  ],
+  "hint": "Non eseguire: olevba/pdf-parser, deoffusca a strati, cerca IOC."
+ },
+ {
+  "id": "threatintel",
+  "label": "Threat intel / APT",
+  "cats": [
+   "ref",
+   "for"
+  ],
+  "terms": [
+   "apt",
+   "apt29",
+   "ioc",
+   "ttp",
+   "mitre",
+   "att&ck",
+   "tecnica",
+   "advisory",
+   "c2",
+   "beacon",
+   "threat",
+   "cozy bear",
+   "svr"
+  ],
+  "hint": "Domande su tecnica/IOC: cerca nell'advisory; vedi notes/reference/threat-intel-apt29."
+ },
+ {
+  "id": "custody",
+  "label": "Integrità e catena di custodia",
+  "cats": [
+   "for"
+  ],
+  "terms": [
+   "hash immagine",
+   "verifica",
+   "acpo",
+   "catena di custodia",
+   "chain of custody",
+   "ftk imager",
+   "ftk",
+   "acquisizione",
+   "write blocker"
+  ],
+  "hint": "Hash prima/dopo, si lavora su copia (ACPO); FTK Imager e alternative Linux."
+ },
+ {
+  "id": "email",
+  "label": "Email nel traffico",
+  "cats": [
+   "net"
+  ],
+  "terms": [
+   "email",
+   "mail",
+   "smtp",
+   "imap",
+   "pop",
+   "pop3",
+   "allegato",
+   "attachment",
+   "eml",
+   "fetch",
+   "mime"
+  ],
+  "hint": "python3 templates/mail_from_pcap.py cap.pcapng: SMTP (inviata), IMAP (letta/Inviati), POP3; allegati e flag."
+ }
+]

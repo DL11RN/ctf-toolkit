@@ -64,6 +64,10 @@ tshark -r cap.pcap -Y "usb.capdata" -T fields -e usb.capdata > hid.txt
 `tshark/wireshark`, `capinfos`, `tcpdump`, `aircrack-ng`, `scapy` (python, per crafting/parsing custom),
 `NetworkMiner` (GUI, estrae file/credenziali in automatico, comodissimo se disponibile).
 
+## Approfondimento
+Ricette tshark a campi, Zeek/zeek-cut, esfiltrazione DNS (base32!), beacon, TLS: `notes/network/analisi-avanzata.md`
+(percorso guidato *PCAP → flag* nella tab Percorsi).
+
 ## Dove approfondire
 `./search.sh "pcap"`, `./search.sh "dns exfil"`, `./search.sh "wpa handshake"`.
 `vendor/hacktricks/` (network pentesting), `vendor/ctf-wiki/` (traffic/forensics),
