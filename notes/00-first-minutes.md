@@ -4,7 +4,7 @@
 **massimizzare i flag**. Tempo e assegnazione delle persone sono la vera risorsa.
 
 ## Minuti 0-10 (tutta la squadra)
-1. Collegatevi a Discord, leggete gli annunci e le **regole sull'IA** (limiti vs divieto totale).
+1. Collegatevi a Discord, leggete gli annunci e le **regole di gara** (strumenti ammessi, limiti).
 2. Capite il **formato del flag** (es. `CCIT{...}` / `flag{...}`) — serve per sapere cosa cercare e per i grep.
 3. Capite come si **sottomette** e se ci sono penalità per tentativi errati.
 4. Fate un **giro di ricognizione**: aprite ogni sfida, leggete il titolo+testo, scaricate gli allegati.

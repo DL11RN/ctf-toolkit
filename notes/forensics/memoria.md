@@ -89,3 +89,19 @@ vol -f dump.lime linux.pslist ; vol -f dump.lime linux.bash   # cronologia bash 
 ```
 Crash dump Windows (`MEMORY.DMP`) → WinDbg: `!process 0 0`, `!analyze -v`
 ([📄 WinDbg CCDCOE](../../docs/ccdcoe/WinDbg_cheat_sheet.pdf)).
+
+
+## Dump di memoria in formato JSON (regioni base64)
+A volte il "dump" non è un'immagine di RAM né un MDMP: è **testo JSON**, una lista di regioni di memoria del processo nella forma `[{"base_address":"..","data":"<base64>"}]` (dumper custom, estensioni fantasiose tipo `.maxidump`). Volatility fallisce con `kernel.layer_name ... Unsatisfied` (non è RAM di sistema) e la libreria `minidump` con `SignatureMismatch` (non inizia con `MDMP`): strumento giusto, file sbagliato.
+
+Riconoscerlo e aprirlo a mano (niente script):
+```bash
+file dump.maxidump ; head -c 120 dump.maxidump          # ASCII text + inizia con [ { "base_address" -> è JSON
+jq length dump.maxidump ; jq '.[0]|keys' dump.maxidump   # quante regioni e che campi (base_address, data)
+jq -r '.[0].data' dump.maxidump | base64 -d | xxd | less   # guarda DENTRO una regione (cambia l'indice .[N])
+# stringhe/flag su TUTTE le regioni (il while decodifica ogni blob base64 separatamente):
+jq -r '.[].data' dump.maxidump | while read -r x; do printf %s "$x" | base64 -d; done | strings | grep -iE 'flag\{|ctf\{'
+```
+Con lo script: `python3 templates/memdump_json.py list|hex|strings|grep|carve dump.maxidump`. Il comando `carve` "traduce le sezioni": un `.bin` per regione (nome = indirizzo base) da aprire con `xxd`/`r2`/ImHex.
+
+**Limite di `strings`:** mostra solo testo. Nome del cifrario, riga di comando e utenti si vedono; **chiavi, IV e strutture binarie no**. Per quelle devi seguire i puntatori nella struct giusta -> vedi la catena *SSH cifrato nel pcap + dump di memoria* e `notes/network/analisi-avanzata.md#SSH: decifrare un pcap con le chiavi dalla memoria`.

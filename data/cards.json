@@ -15,7 +15,7 @@
   "cat": "meta",
   "type": "triage",
   "t": "Primi 10 minuti",
-  "d": "Leggi regole (limiti IA), formato del flag, come si sottomette. Apri tutte le sfide, scarica gli allegati, tagga facili/medie/rognose.",
+  "d": "Leggi le regole, il formato del flag, come si sottomette. Apri tutte le sfide, scarica gli allegati, tagga facili/medie/rognose.",
   "tags": [
    "gara",
    "strategia",
@@ -1078,18 +1078,6 @@
    "hash",
    "hashcat",
    "gpu"
-  ]
- },
- {
-  "cat": "crypto",
-  "type": "howto",
-  "t": "Hash length extension",
-  "d": "Se valida con H(secret‖msg) e sai len(secret), appendi dati e ricalcoli il MAC senza segreto.",
-  "cmd": "hashpump -s SIG -d DATA -a APPEND -k KEYLEN",
-  "tags": [
-   "hash",
-   "length-extension",
-   "hashpump"
   ]
  },
  {
@@ -5354,6 +5342,536 @@
    "mail",
    "pop3",
    "smtp"
+  ]
+ },
+ {
+  "cat": "net",
+  "type": "cmd",
+  "t": "PCAP: dati sparsi su tante connessioni (interceptor)",
+  "d": "Tante connessioni con 1 carattere per pacchetto. Due schemi: (A) tanti IP sorgente, uno manda la flag in ordine di cattura → raggruppa per IP; (B) pacchetti mescolati con l'indice nascosto in un header → riordina.",
+  "cmd": "python3 templates/data_from_pcap.py byip cap.pcap 5555",
+  "op": [
+   {
+    "o": "byip",
+    "d": "caso A: raggruppa per IP sorgente e concatena in ordine di cattura; evidenzia il gruppo che è una flag",
+    "e": "byip cap.pcap 5555"
+   },
+   {
+    "o": "order <campo|auto>",
+    "d": "caso B: ordina i pacchetti per un campo header (permutazione 0..N) e concatena il 1° byte",
+    "e": "order cap.pcap auto 5555"
+   },
+   {
+    "o": "info",
+    "d": "panoramica dei flussi con dati; avvisa se sembra un caso shuffled",
+    "e": "info cap.pcap 5555"
+   },
+   {
+    "o": "streams",
+    "d": "ricompone ogni stream TCP per intero (testo o hex)",
+    "e": "streams cap.pcap"
+   },
+   {
+    "o": "global",
+    "d": "concatena tutti i dati in ordine temporale",
+    "e": "global cap.pcap"
+   },
+   {
+    "o": "campi indice",
+    "d": "candidati tipici dove si nasconde l'ordine",
+    "e": "ip.id, tcp.seq, tcp.window_size, ip.ttl, tcp.srcport"
+   },
+   {
+    "o": "--src/--dst/--ip IP",
+    "d": "filtra per IP sorgente / destinatario / qualsiasi direzione",
+    "e": "--dst 10.0.0.2"
+   }
+  ],
+  "how": "1 carattere per pacchetto → l'ordine non è nel payload. Se gli IP sorgente sono tanti, ognuno manda una stringa: raggruppa per IP (byip). Se invece gli IP non raggruppano nulla, l'indice è in un header: cerca il campo con valori unici e contigui 0..N e ordina per quello (order auto). tshark su stdin: ok con AppArmor.",
+  "tags": [
+   "pcap",
+   "tshark",
+   "interceptor",
+   "flag spezzettata",
+   "flag sparsa",
+   "deinterleave",
+   "ip.id",
+   "shuffle",
+   "forensics",
+   "network",
+   "byip",
+   "per ip",
+   "ip.src"
+  ]
+ },
+ {
+  "cat": "net",
+  "type": "howto",
+  "t": "Deinterleave: flag = un carattere ogni X",
+  "d": "Quando il testo è interlacciato a passo fisso (più sequenze mescolate, la flag è l'unione di un carattere ogni X) usa il tab Strumenti → Deinterleave: incolli il malloppone, imposti il passo X (o 'auto') e vedi le fasi, con in alto quella che contiene la flag.",
+  "how": "Passo X = quante sequenze sono mescolate; offset = da quale parti. 'auto' prova i passi 2..16. Spazi e a-capo vengono ignorati: comodo per dump con un carattere per riga.",
+  "tags": [
+   "deinterleave",
+   "interleave",
+   "passo fisso",
+   "stride",
+   "flag spezzettata",
+   "strumenti",
+   "pcap",
+   "network"
+  ]
+ },
+ {
+  "cat": "crypto",
+  "type": "cmd",
+  "t": "Trasposizione colonnare (riordino, non sostituzione)",
+  "d": "Il cifrato ha le stesse lettere del flag ma mescolate (spesso con { } non in testa). Si inverte senza chiave sapendo il numero di colonne k: rimetti le colonne (len//k) e leggi per righe.",
+  "cmd": "python3 templates/transposition.py \"<enc>\" auto",
+  "op": [
+   {
+    "o": "<enc> <k>",
+    "d": "decodifica con k colonne, ordine naturale 0..k-1",
+    "e": "\"<enc>\" 4"
+   },
+   {
+    "o": "<enc> auto",
+    "d": "prova k=2..16 e marca la riga che sembra una flag",
+    "e": "\"<enc>\" auto"
+   },
+   {
+    "o": "auto --brute",
+    "d": "prova anche tutti gli ordini di colonna (k! <= --max-perm)",
+    "e": "auto --brute"
+   },
+   {
+    "o": "--cols A-B",
+    "d": "intervallo di colonne da provare (default 2-16)",
+    "e": "auto --cols 2-20"
+   },
+   {
+    "o": "stdin",
+    "d": "accetta il cifrato anche da pipe/redirect",
+    "e": "python3 templates/transposition.py auto < enc.txt"
+   }
+  ],
+  "how": "Scrivi il chiaro per righe in k colonne, leggi per colonne = encrypt. Per decifrare: cols=[enc[i*n:(i+1)*n]] con n=len//k, poi leggi per righe. Occhio al padding '_' che rende len multiplo di k.",
+  "tags": [
+   "trasposizione",
+   "transposition",
+   "colonnare",
+   "columnar",
+   "anagramma posizionale",
+   "classicamente",
+   "olicyber"
+  ]
+ },
+ {
+  "cat": "for",
+  "type": "howto",
+  "t": "Riconoscere il tipo di dump (MDMP / JSON / RAW)",
+  "d": "Primo gesto su un dump sconosciuto: `file f` + primi byte. Firma `MDMP` = minidump (lib `minidump` o `r2`); testo che inizia con `[{\"base_address\"` = JSON di regioni (si apre con `jq`); nessuna firma = forse RAM intera, ma Volatility va solo su immagini di sistema. Se `vol` dà `kernel.layer_name ... Unsatisfied` NON è RAM di sistema (es. dump di un singolo processo): cambia strumento.",
+  "tags": [
+   "dump",
+   "file",
+   "minidump",
+   "mdmp",
+   "json",
+   "raw",
+   "triage",
+   "memoria"
+  ]
+ },
+ {
+  "cat": "for",
+  "type": "cmd",
+  "t": "Dump di memoria in JSON: aprirlo con jq",
+  "d": "Dump di processo salvato come JSON (lista di {base_address, data in base64}): vol/minidump non lo aprono. Capisci la struttura e guarda dentro una regione.",
+  "cmd": "jq length d.json ; jq '.[0]|keys' d.json ; jq -r '.[0].data' d.json | base64 -d | xxd | less",
+  "tags": [
+   "memoria",
+   "json",
+   "base64",
+   "jq",
+   "dump",
+   "memdump",
+   "maxidump"
+  ]
+ },
+ {
+  "cat": "for",
+  "type": "cmd",
+  "t": "JSON memdump: stringhe su tutte le regioni",
+  "d": "Decodifica ogni regione base64 (una per volta col while) e cerca flag/parametri. `strings` non mostra chiavi/IV (byte casuali), solo testo.",
+  "cmd": "jq -r '.[].data' d.json | while read -r x; do printf %s \"$x\" | base64 -d; done | strings | grep -iE 'flag\\{|ctf\\{'",
+  "tags": [
+   "memoria",
+   "json",
+   "strings",
+   "flag",
+   "grep",
+   "base64"
+  ]
+ },
+ {
+  "cat": "for",
+  "type": "cmd",
+  "t": "Chiavi di sessione SSH dalla memoria (sshenc)",
+  "d": "Nel dump del processo ssh la struct `sshenc` tiene nome-cifrario, key_len/iv_len e i puntatori a key/iv. Si risale dalla stringa del cifrario ai puntatori (strings da solo non basta).",
+  "cmd": "python3 templates/ssh_decrypt_pcap.py keys dump.json",
+  "tags": [
+   "ssh",
+   "sshenc",
+   "chiavi",
+   "memoria",
+   "aes-ctr",
+   "dump"
+  ]
+ },
+ {
+  "cat": "net",
+  "type": "howto",
+  "t": "SSH in chiaro nel pcap con le chiavi di sessione",
+  "d": "La chiave privata RSA NON decifra SSH (serve solo all'auth): servono le chiavi simmetriche, da un dump di memoria del client/server. Cifrario dal KEXINIT; per aes-ctr + MAC `-etm` la lunghezza è in chiaro, il MAC fuori dal flusso CTR, il contatore avanza solo sui corpi cifrati. Script: `templates/ssh_decrypt_pcap.py run cap.pcapng dump.json`.",
+  "tags": [
+   "ssh",
+   "pcap",
+   "aes-ctr",
+   "etm",
+   "decrypt",
+   "sessione",
+   "wireshark"
+  ]
+ },
+ {
+  "cat": "misc",
+  "type": "howto",
+  "t": "GPS art: coordinate EXIF che disegnano la flag",
+  "d": "Tante foto con GPS finto (latitudini in fascia stretta, longitudini sparse, nomi file a caso): le coordinate plottate formano testo. Estrai GPS+DateTimeOriginal, raggruppa per giorno, unisci i punti di ogni giorno in ordine di orario (1 giorno = 1 lettera). Sfide: Around the World, Guess Where, Villa Pisani.",
+  "tags": [
+   "gps",
+   "exif",
+   "coordinate",
+   "plot",
+   "osint",
+   "misc",
+   "geoloc",
+   "around the world"
+  ]
+ },
+ {
+  "cat": "misc",
+  "type": "cmd",
+  "t": "GPS art: estrai coord+orario e plotta per giorno",
+  "d": "Estrai e ordina per tempo, poi disegna collegando i punti per giornata.",
+  "cmd": "exiftool -n -T -DateTimeOriginal -GPSLatitude -GPSLongitude *.jpg | sort ; python3 templates/gps_art_from_exif.py cartella/ gps_art.png",
+  "tags": [
+   "gps",
+   "exif",
+   "plot",
+   "exiftool",
+   "matplotlib",
+   "misc"
+  ]
+ },
+ {
+  "cat": "crypto",
+  "type": "howto",
+  "t": "PRNG prevedibile: predici, non brute-forzare",
+  "d": "random/LCG/LFSR non sono CSPRNG. Seed piccolo (es. 0-255) = brute del seed e annulli il rumore; molti output = ricostruisci lo stato. random.randint(0,255)==getrandbits(8). Sfide: Random Cycles, small/big LFSR, Passphrase Generator, immagini rumorizzate.",
+  "tags": [
+   "random",
+   "prng",
+   "mersenne",
+   "lfsr",
+   "lcg",
+   "seed",
+   "predict",
+   "crypto"
+  ]
+ },
+ {
+  "cat": "crypto",
+  "type": "cmd",
+  "t": "random Python: ricostruisci lo stato (randcrack)",
+  "d": "Con 624 output getrandbits(32) consecutivi predici tutti i valori successivi del Mersenne Twister.",
+  "cmd": "pip install randcrack   # in venv\n# rc=RandCrack(); submit 624 interi a 32 bit; rc.predict_randint(0,2**32-1)",
+  "tags": [
+   "random",
+   "mersenne",
+   "randcrack",
+   "getrandbits",
+   "crypto",
+   "prng"
+  ]
+ },
+ {
+  "cat": "crypto",
+  "type": "cmd",
+  "t": "Seed piccolo (0-255): annulla il rumore a brute",
+  "d": "Rumore additivo mod N da seed in 0-255: per ogni seed rigenera la sequenza nello STESSO ordine e fai (valore - rumore) % N; il seed giusto ridà immagine/testo coerente.",
+  "cmd": "for s in range(256): random.seed(s); ...  # rigenera, sottrai, confronta",
+  "tags": [
+   "random",
+   "seed",
+   "bruteforce",
+   "prng",
+   "crypto",
+   "immagine"
+  ]
+ },
+ {
+  "cat": "crypto",
+  "type": "howto",
+  "t": "RSA: quale debolezza? (albero)",
+  "d": "Da n,e,c alla debolezza: n piccolo→fattorizza; p,q vicini→Fermat; e piccolo+msg corto→radice e-esima; stesso n due e→common modulus; d piccolo→Wiener; phi/d/dp dati→decifra; primi riusati→gcd(n1,n2).",
+  "tags": [
+   "rsa",
+   "fermat",
+   "wiener",
+   "common modulus",
+   "hastad",
+   "crypto",
+   "fattorizzazione"
+  ]
+ },
+ {
+  "cat": "crypto",
+  "type": "cmd",
+  "t": "RSA: prova gli attacchi offline",
+  "d": "Script che tenta e-piccolo, Fermat, fattori piccoli/Pollard, Wiener; con p,q decifra.",
+  "cmd": "python3 templates/rsa_toolkit.py n=<N> e=<E> c=<C>   # oppure p=..q=..e=..c=..",
+  "tags": [
+   "rsa",
+   "toolkit",
+   "fermat",
+   "wiener",
+   "crypto"
+  ]
+ },
+ {
+  "cat": "crypto",
+  "type": "cmd",
+  "t": "RSA: fattore comune tra due moduli",
+  "d": "Se due chiavi condividono un primo, il gcd dei moduli lo rivela e rompe entrambe.",
+  "cmd": "python3 -c 'import math;print(math.gcd(n1,n2))'",
+  "tags": [
+   "rsa",
+   "gcd",
+   "fattore comune",
+   "crypto"
+  ]
+ },
+ {
+  "cat": "web",
+  "type": "howto",
+  "t": "Recon web: dove guardare prima",
+  "d": "robots.txt, sitemap, commenti HTML/JS, source map (.js.map), /.git /.env backup (.bak ~ .zip), /admin /debug. Leggere il codice risolve metà delle web.",
+  "tags": [
+   "recon",
+   "robots",
+   "git",
+   "source map",
+   "backup",
+   "web"
+  ]
+ },
+ {
+  "cat": "web",
+  "type": "cmd",
+  "t": ".git esposto: git-dumper",
+  "d": "Se /.git/ risponde, ricostruisci la repo e guarda la history (flag/credenziali nei commit).",
+  "cmd": "pip install git-dumper  # venv\ngit-dumper http://target/.git/ out/ && (cd out && git log -p)",
+  "tags": [
+   "git",
+   "git-dumper",
+   "source",
+   "web",
+   "recon"
+  ]
+ },
+ {
+  "cat": "web",
+  "type": "howto",
+  "t": "SQLi: logic/UNION/blind/time",
+  "d": "Auth bypass ' OR '1'='1'-- -; UNION (ORDER BY per n colonne, poi information_schema); blind booleana con SUBSTR; time-based con SLEEP; automatizza con sqlmap.",
+  "tags": [
+   "sqli",
+   "union",
+   "blind",
+   "time-based",
+   "sqlmap",
+   "web"
+  ]
+ },
+ {
+  "cat": "web",
+  "type": "cmd",
+  "t": "SSTI: test e escape",
+  "d": "Se {{7*7}} o ${7*7} danno 49 c'è template injection; Jinja2→globals os.popen.",
+  "cmd": "{{config.__class__.__init__.__globals__['os'].popen('cat flag').read()}}",
+  "tags": [
+   "ssti",
+   "template injection",
+   "jinja2",
+   "rce",
+   "web"
+  ]
+ },
+ {
+  "cat": "net",
+  "type": "cmd",
+  "t": "USB tastiera: pcap -> tasti",
+  "d": "Estrai i report HID e decodificali in testo (gestisce shift/backspace).",
+  "cmd": "tshark -r usb.pcapng -Y usbhid.data -T fields -e usbhid.data > r.txt ; python3 templates/usb_hid_decode.py r.txt",
+  "tags": [
+   "usb",
+   "hid",
+   "tastiera",
+   "keystroke",
+   "pcap",
+   "network"
+  ]
+ },
+ {
+  "cat": "net",
+  "type": "howto",
+  "t": "USB nel pcap: HID tastiera/mouse/storage",
+  "d": "Class 3=HID (tastiera: report 8 byte; mouse: dx/dy da plottare = disegno), Class 8=storage. Flag spesso nei dati digitati o nel tracciato del mouse.",
+  "tags": [
+   "usb",
+   "hid",
+   "mouse",
+   "usb storage",
+   "pcap",
+   "network"
+  ]
+ },
+ {
+  "cat": "web",
+  "type": "howto",
+  "t": "JWT: alg=none, secret debole, RS/HS confusion",
+  "d": "Token a 3 parti: cambia il payload (admin:true) e aggira la firma: alg:none, cracca il segreto HS256, o usa la chiave pubblica RSA come segreto HMAC.",
+  "tags": [
+   "jwt",
+   "alg none",
+   "hmac",
+   "rs256",
+   "auth bypass",
+   "web"
+  ]
+ },
+ {
+  "cat": "web",
+  "type": "cmd",
+  "t": "JWT: cracka il segreto HMAC",
+  "d": "HS256 con segreto debole: brute con rockyou, poi rifirma il payload modificato.",
+  "cmd": "hashcat -m 16500 token.txt vendor/seclists/Passwords/Leaked-Databases/rockyou.txt",
+  "tags": [
+   "jwt",
+   "hashcat",
+   "secret",
+   "hmac",
+   "web"
+  ]
+ },
+ {
+  "cat": "misc",
+  "type": "howto",
+  "t": "pyjail: escape sandbox Python",
+  "d": "Prova open('flag').read() e __import__('os').system('cat flag*'); se filtrati, risali con ().__class__.__base__.__subclasses__() e __init__.__globals__; stringhe costruite se filtrano caratteri.",
+  "tags": [
+   "pyjail",
+   "sandbox",
+   "python",
+   "escape",
+   "builtins",
+   "misc"
+  ]
+ },
+ {
+  "cat": "misc",
+  "type": "cmd",
+  "t": "Audio: spettrogramma (testo nel suono)",
+  "d": "La flag è spesso disegnata nello spettrogramma.",
+  "cmd": "sox audio.wav -n spectrogram -o spec.png   # oppure Audacity/Sonic Visualiser",
+  "tags": [
+   "audio",
+   "spettrogramma",
+   "spectrogram",
+   "wav",
+   "misc"
+  ]
+ },
+ {
+  "cat": "misc",
+  "type": "howto",
+  "t": "Audio CTF: spettrogramma/morse/dtmf/lsb",
+  "d": "Giro: file/exiftool/strings/binwalk; poi spettrogramma (testo), Morse (bip), DTMF (multimon-ng), SSTV (immagine), LSB dei campioni, reverse/slow.",
+  "tags": [
+   "audio",
+   "morse",
+   "dtmf",
+   "sstv",
+   "lsb",
+   "misc"
+  ]
+ },
+ {
+  "cat": "crypto",
+  "type": "howto",
+  "t": "Cifrario classico? CyberChef Magic + dcode",
+  "d": "Testo strano non binario: CyberChef Magic riconosce encoding/cifrari; Caesar/ROT (25 shift), Vigenere (Kasiski+frequenze), sostituzione (analisi frequenza), affine/A1Z26/rail fence.",
+  "tags": [
+   "cifrario classico",
+   "caesar",
+   "vigenere",
+   "cyberchef",
+   "frequency",
+   "crypto"
+  ]
+ },
+ {
+  "cat": "crypto",
+  "type": "howto",
+  "t": "AES: quale modo, quale attacco",
+  "d": "Blocchi ripetuti=ECB (byte-at-a-time, cut&paste); IV+catena=CBC (bit-flip, padding oracle, IV=key); CTR/GCM=stream (nonce riuso → keystream, bit-flip); nessuna autenticazione in ECB/CBC/CTR.",
+  "tags": [
+   "aes",
+   "ecb",
+   "cbc",
+   "ctr",
+   "gcm",
+   "padding oracle",
+   "bit flip",
+   "crypto"
+  ]
+ },
+ {
+  "cat": "crypto",
+  "type": "cmd",
+  "t": "CBC padding oracle",
+  "d": "Se il server distingue padding errato: decifri/forgi senza chiave.",
+  "cmd": "padbuster URL <CIPHER_HEX> 16 -encoding 0   # oppure script python padding-oracle",
+  "tags": [
+   "cbc",
+   "padding oracle",
+   "padbuster",
+   "crypto"
+  ]
+ },
+ {
+  "cat": "crypto",
+  "type": "cmd",
+  "t": "Hash length extension",
+  "d": "MAC = hash(secret||msg) senza HMAC: aggiungi dati e ricalcola il MAC senza conoscere il segreto.",
+  "cmd": "pip install hashpumpy  # venv ; hashpump / hash_extender",
+  "tags": [
+   "hash",
+   "length extension",
+   "md5",
+   "sha1",
+   "hashpump",
+   "crypto"
   ]
  }
 ]

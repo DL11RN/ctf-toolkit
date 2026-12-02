@@ -38,7 +38,7 @@ ls vendor/olicyber-writeups/   # cartelle per anno/evento
 | 9 | **Pwn**: ret2libc / ROP (ROPgadget). Studia 1 writeup pwn passo-passo. |
 | 10 | Torna sulla tua categoria **più debole** della settimana 1. |
 | 11 | **Mini-simulazione**: 3 sfide a tempo (1h), ordini di difficoltà misti. Cronometra il triage. |
-| 12 | **Simulazione** da 2-3h con più categorie insieme. Usa SOLO il repo, niente IA (come in gara). |
+| 12 | **Simulazione** da 2-3h con più categorie insieme. Usa SOLO il repo (come in gara). |
 | 13 | Rivedi gli errori della simulazione. Aggiorna triage/cheatsheet dove ti sei bloccato. |
 | 14 | **Leggero**: ripassa i `00-triage.md`, controlla l'ambiente (`import pwn, angr, z3`), riposa. |
 

@@ -99,3 +99,47 @@ Indizi da non perdere:
 - la stessa email compare più volte (SMTP + APPEND in Inviati + FETCH del destinatario): se una copia è cifrata, cercane un'altra.
 
 In Wireshark a mano: *File → Export Objects → IMF*, oppure *Follow TCP Stream* sullo stream giusto.
+
+## Flag sparsa: 1 carattere per pacchetto (interceptor) + deinterleave
+
+Sintomo: il pcap ha **tantissime connessioni identiche** (stessa porta destinazione, stessa dimensione, pochi byte di payload), spesso una per carattere. In `Statistics → Conversations → TCP` vedi centinaia/migliaia di righe uguali. Il payload di ognuna è minuscolo (es. `63 0a` = `c\n`): è il classico "interceptor", dove la flag è frammentata e l'ordine è **nascosto**, non temporale.
+
+Prima domanda: ricomponi i dati e guarda quanti byte porta ogni connessione. Se è **1 carattere**, l'ordine non sta nel payload. A quel punto ci sono due schemi diversi — distinguili guardando gli **IP sorgente** (`info` li elenca):
+
+**Caso A — tanti IP sorgente, ognuno manda una stringa (il più comune).** Ogni IP apre molte connessioni da 1 carattere; messe in **ordine di cattura** per quell'IP formano una stringa. Gli IP esca mandano spazzatura, **un solo IP** manda `flag{...}`. Nessun riordino serve: raggruppi per `ip.src` e concateni.
+```bash
+python3 templates/data_from_pcap.py byip cap.pcap 5555     # raggruppa per IP, evidenzia il gruppo che è una flag
+python3 templates/data_from_pcap.py byip cap.pcap --by dst # raggruppa per IP destinatario, se la direzione è l'altra
+```
+A mano: `tshark -r cap.pcap -Y 'tcp.len>0' -T fields -e ip.src -e data` → per ogni `ip.src` concatena i byte (togliendo il `\n` di ogni pacchetto) e cerca quello che inizia con `flag{`.
+
+**Caso B — pacchetti mescolati con un indice nascosto in un header.** L'ordine temporale dà spazzatura e gli IP non raggruppano niente di sensato: l'indice è in un campo header. Cerca il campo che è una **permutazione pulita 0…N** (valori unici, range contiguo): `ip.id`, `tcp.seq`, `tcp.window_size`, `ip.ttl`, `tcp.srcport`.
+```bash
+python3 templates/data_from_pcap.py order cap.pcap auto 5555    # trova il campo-indice e stampa la flag
+python3 templates/data_from_pcap.py order cap.pcap ip.id 5555   # oppure forzi il campo
+```
+
+Tutti i comandi: `info` (panoramica + IP coinvolti), `streams` (ogni stream TCP intero), `global` (tutto in ordine temporale). Filtri per IP validi ovunque: `--src IP`, `--dst IP`, `--ip IP` — utili per isolare una direzione o un host.
+
+Variante "ogni X pacchetti": se invece i caratteri sono **interlacciati a passo fisso** (la flag è l'unione di un carattere ogni X, con più messaggi mescolati), usa il tab **Strumenti → Deinterleave / passo fisso**: incolli il testo, metti il passo X (o `auto`) e ti mostra le fasi, con in alto quella che contiene la flag.
+
+
+## SSH: decifrare un pcap con le chiavi dalla memoria
+SSH non si decifra con la chiave privata RSA (serve solo all'autenticazione): la sessione usa chiavi simmetriche derivate dal key exchange, e Wireshark da solo non basta. Se però hai un **dump di memoria** del processo `ssh`/`sshd` (client o server) preso durante la sessione, le chiavi sono lì dentro.
+
+1. **Cifrario negoziato** dal KEXINIT nel pcap (decide tutto il resto):
+```bash
+tshark -r cap.pcapng -O ssh -Y 'ssh.message_code==20' | grep -i -A1 encryption_algorithms
+```
+Vince il primo cifrario in comune nell'ordine del **client**. `aes128/192/256-ctr` -> gestibile a mano; `chacha20-poly1305` / `aes-gcm` -> derivazione diversa, più complessa.
+
+2. **Chiavi dalla memoria**: nel dump c'è la struct `sshenc` di OpenSSH (nome cifrario, `key_len`/`iv_len`, puntatori a `key` e `iv`). Si risale dalla stringa del cifrario ai puntatori; due struct = i due versi.
+```bash
+python3 templates/ssh_decrypt_pcap.py keys dump.json
+```
+
+3. **Decifra**. Il dettaglio che frega tutti è la modalità **ETM** (MAC `*-etm@openssh.com`): la lunghezza del pacchetto (4 byte) è **in chiaro**, il MAC (8 byte per umac-64) va **escluso**, e il contatore AES-CTR avanza **solo sui corpi cifrati** concatenati. L'abbinamento chiave<->verso è quello che produce padding e codici-messaggio SSH sensati.
+```bash
+python3 templates/ssh_decrypt_pcap.py run cap.pcapng dump.json
+```
+Output: i tasti digitati (CHANNEL_DATA dal client) e l'output del terminale (CHANNEL_DATA dal server), dove di solito sta la flag. Per sessioni non interattive guarda i `CHANNEL_REQUEST exec`. In alternativa, con le chiavi in mano, c'è `OpenSSH-Network-Parser` di fox-it.

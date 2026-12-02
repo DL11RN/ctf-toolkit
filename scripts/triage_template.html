@@ -3,7 +3,7 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>CTF Toolkit — Triage</title>
+<title>D11-collection — Triage</title>
 <style>
 :root{
   --bg:#070b12; --bg2:#0c121d; --panel:#111a28; --panel2:#152133; --line:#22324a;
@@ -240,7 +240,7 @@ footer{color:var(--dim);font-size:12px;text-align:center;padding:10px 0 30px}
     <div class="top">
       <div class="brand">
         <div class="logo">{ }</div>
-        <div><h1>CTF Toolkit</h1><small id="built"></small></div>
+        <div><h1>D11-collection</h1><small id="built"></small></div>
       </div>
       <nav class="tabs" role="tablist">
         <button class="tab on" data-view="search">Cerca</button>
@@ -304,6 +304,15 @@ footer{color:var(--dim);font-size:12px;text-align:center;padding:10px 0 30px}
             <input class="inp" id="powport" name="powport" autocomplete="off" placeholder="porta" style="flex:1">
           </div>
           <div class="res" id="powout"><p class="note">Riconosce il formato, stima il tempo sui core di questo PC e prepara i comandi per <code>templates/pow_solver.py</code>.</p></div>
+        </div>
+        <div class="box" style="grid-column:1/-1">
+          <h3>🧩 Deinterleave / passo fisso</h3>
+          <textarea id="dein" name="dein" autocomplete="off" style="min-height:70px" placeholder="Incolla il malloppone (es. 1 carattere per pacchetto). Spazi e a-capo vengono ignorati."></textarea>
+          <div class="row" style="margin-top:8px">
+            <input class="inp" id="destep" name="destep" autocomplete="off" inputmode="numeric" placeholder="passo X (es. 7); vuoto o 'auto' = prova 2..16" style="flex:2">
+            <input class="inp" id="deoff" name="deoff" autocomplete="off" inputmode="numeric" placeholder="offset (opzionale)" style="flex:1">
+          </div>
+          <div class="res" id="deout"><p class="note">Prende 1 carattere ogni X. Con passo fisso mostra le X fasi (offset 0..X-1); con <b>auto</b> prova i passi 2..16 e mette in alto quelli con la flag o più leggibili. Utile quando la flag è l'unione di un carattere ogni X pacchetti.</p></div>
         </div>
         <div class="box">
           <h3>🔢 Intero ↔ byte (endianness)</h3>

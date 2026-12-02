@@ -35,6 +35,22 @@ Scaffold: `templates/affine_break.py`.
 (il periodo = lunghezza della chiave). `templates/xor_tools.py`:
 single-byte (256 chiavi), repeating key da known-plaintext, helper endianness per qword.
 
+## Trasposizione colonnare (i caratteri ci sono, cambia l'ordine)
+Riconoscimento: il testo cifrato **contiene già tutte le lettere del flag** (stessa
+frequenza), ma mescolate; spesso compaiono `{` e `}` ma non in testa. Non è
+sostituzione, è riordino → si inverte senza chiave se conosci il numero di colonne.
+Schema tipico: il chiaro è scritto per righe in `k` colonne e il cifrato è la
+concatenazione delle colonne; per decifrare si rimettono le colonne (lunghezza
+`len//k`) e si legge **per righe**. Attento al padding (spesso `_`) che rende la
+lunghezza multipla di `k`.
+```bash
+python3 templates/transposition.py "<enc>" 4       # k colonne note
+python3 templates/transposition.py "<enc>" auto    # prova k=2..16, marca la riga tipo-flag
+echo "<enc>" | python3 templates/transposition.py auto --brute   # prova anche gli ordini di colonna
+```
+A mano (k colonne, ordine naturale): `cols=[enc[i*n:(i+1)*n] for i in range(k)]` con
+`n=len//k`, poi `"".join(c[i] for i in range(n) for c in cols)`.
+
 ## AES / cifrari a blocchi
 - ECB: blocchi di plaintext uguali → blocchi di ciphertext uguali (riconoscibile a colpo d'occhio).
 - Oracolo (il server cifra/decifra per te) → scrivi un client (`templates/nc_client.py`) e automatizza.

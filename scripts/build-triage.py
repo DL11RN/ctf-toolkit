@@ -37,8 +37,8 @@ NOTE_CAT = {
 }
 
 TPL_CAT = [
-    (r"^http_", "web"), (r"rsa|affine|xor", "crypto"), (r"z3|angr", "rev"),
-    (r"pwn", "pwn"), (r"nc_", "misc"), (r"usb|mail", "net"), (r"pow", "misc"),
+    (r"^http_", "web"), (r"rsa|affine|xor|transpos", "crypto"), (r"z3|angr", "rev"),
+    (r"pwn", "pwn"), (r"nc_", "misc"), (r"usb|mail|pcap", "net"), (r"pow", "misc"),
 ]
 
 

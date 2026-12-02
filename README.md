@@ -1,7 +1,7 @@
-# ctf-toolkit
+# D11-collection
 
 Kit di supporto **offline** per CTF Jeopardy (CINI / OliCyber.IT / CyberChallenge.IT).
-Pensato per essere consultabile **senza rete e senza IA** durante la gara.
+Pensato per essere consultabile **completamente offline** durante la gara.
 
 > Principio: le **fonti autorevoli** vivono in `vendor/` come submodule.
 > Il valore aggiunto è in `notes/`: schemi di **triage** che, dato ciò che osservi,

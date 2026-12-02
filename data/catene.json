@@ -1100,5 +1100,269 @@
   ],
   "poi": [],
   "link": []
+ },
+ {
+  "id": "ssh-mem",
+  "titolo": "SSH cifrato nel pcap + dump di memoria",
+  "cat": "net",
+  "quando": "Hai un pcap con una sessione SSH cifrata e un dump di memoria del processo ssh/sshd (client o server)",
+  "tags": [
+   "ssh",
+   "pcap",
+   "memoria",
+   "dump",
+   "aes-ctr",
+   "chacha20",
+   "etm",
+   "decrypt",
+   "chiavi",
+   "sshenc",
+   "maxidump"
+  ],
+  "passi": [
+   {
+    "t": "Che dump ti hanno dato?",
+    "d": "file + primi byte. MDMP = minidump; testo che inizia con [{ = JSON di regioni (jq); nessuna firma = forse RAM intera. Se Volatility dà 'kernel.layer_name Unsatisfied' non è RAM di sistema.",
+    "cmd": "file dump.* ; head -c 120 dump.*",
+    "note": "notes/forensics/memoria.md#Dump di memoria in formato JSON (regioni base64)",
+    "card": "Riconoscere il tipo di dump (MDMP / JSON / RAW)"
+   },
+   {
+    "t": "Cifrario negoziato",
+    "d": "Dal KEXINIT nel pcap: vince il primo cifrario nell'ordine del client. aes-ctr si gestisce a mano; chacha20-poly1305 / aes-gcm no.",
+    "cmd": "tshark -r cap.pcapng -O ssh -Y 'ssh.message_code==20' | grep -i -A1 encryption_algorithms"
+   },
+   {
+    "t": "Chiavi di sessione dal dump",
+    "d": "La struct sshenc tiene nome-cifrario, key_len/iv_len e i puntatori a key/iv. strings non le vede: si seguono i puntatori a 64 bit.",
+    "cmd": "python3 templates/ssh_decrypt_pcap.py keys dump.json",
+    "card": "Chiavi di sessione SSH dalla memoria (sshenc)"
+   },
+   {
+    "t": "Decifra e leggi la sessione",
+    "d": "aes-ctr in ETM: lunghezza in chiaro, MAC escluso, CTR solo sui corpi cifrati. La flag è di solito nei CHANNEL_DATA del server (o nei CHANNEL_REQUEST exec).",
+    "cmd": "python3 templates/ssh_decrypt_pcap.py run cap.pcapng dump.json",
+    "note": "notes/network/analisi-avanzata.md#SSH: decifrare un pcap con le chiavi dalla memoria",
+    "card": "SSH in chiaro nel pcap con le chiavi di sessione"
+   }
+  ],
+  "poi": [
+   {
+    "id": "pcap",
+    "se": "il contenuto decifrato è un altro protocollo o un file trasferito"
+   },
+   {
+    "id": "stego",
+    "se": "dalla sessione è uscito un file immagine"
+   }
+  ],
+  "link": [
+   {
+    "t": "fox-it OpenSSH-Network-Parser",
+    "url": "https://github.com/fox-it/OpenSSH-Network-Parser"
+   },
+   {
+    "t": "NCC Group: Decrypting OpenSSH sessions for fun and profit",
+    "url": "https://www.nccgroup.com/research/decrypting-openssh-sessions-for-fun-and-profit/"
+   },
+   {
+    "t": "minidump (skelsec) per i veri MDMP",
+    "url": "https://github.com/skelsec/minidump"
+   }
+  ]
+ },
+ {
+  "id": "gps-art",
+  "titolo": "GPS art — coordinate EXIF che disegnano la flag",
+  "cat": "misc",
+  "quando": "Tante foto con coordinate GPS nell'EXIF, luoghi non plausibili (lat in fascia stretta), nomi file a caso",
+  "tags": [
+   "gps",
+   "exif",
+   "coordinate",
+   "plot",
+   "osint",
+   "misc",
+   "around the world",
+   "guess where"
+  ],
+  "passi": [
+   {
+    "t": "Riconosci che è GPS art",
+    "d": "exiftool -gps* dà solo numeri; latitudini in fascia stretta, longitudini sparse: non sono luoghi veri.",
+    "cmd": "exiftool -gps* *.jpg | head",
+    "note": "notes/osint-misc/gps-art.md#Riconoscerlo",
+    "card": "GPS art: coordinate EXIF che disegnano la flag"
+   },
+   {
+    "t": "Estrai coordinate + orario",
+    "d": "L'ordine temporale è la chiave; senza non ricostruisci il tratto.",
+    "cmd": "exiftool -n -T -DateTimeOriginal -GPSLatitude -GPSLongitude *.jpg | sort",
+    "note": "notes/osint-misc/gps-art.md#Estrai coordinata + orario (l'ordine è la chiave)"
+   },
+   {
+    "t": "Disegna: un giorno = una lettera",
+    "d": "Raggruppa per data, unisci i punti di ogni giorno in ordine di orario, aspetto equal.",
+    "cmd": "python3 templates/gps_art_from_exif.py cartella/ gps_art.png",
+    "note": "notes/osint-misc/gps-art.md#Il trucco: un giorno = una lettera",
+    "card": "GPS art: estrai coord+orario e plotta per giorno"
+   },
+   {
+    "t": "Se esce spaghetti",
+    "d": "Collega tutto in ordine di tempo: i salti lunghi ricorrenti sono i pen-up tra lettere; spezza lì o a ogni cambio data. Usa aspetto equal.",
+    "note": "notes/osint-misc/gps-art.md#Se non sai del raggruppamento"
+   }
+  ],
+  "poi": [],
+  "link": []
+ },
+ {
+  "id": "rsa",
+  "titolo": "RSA — dall'indizio al colpo",
+  "cat": "crypto",
+  "quando": "Hai n, e, c (a volte p,q,d,phi) e devi decifrare: cerchi la debolezza",
+  "tags": [
+   "rsa",
+   "fermat",
+   "wiener",
+   "common modulus",
+   "hastad",
+   "crypto"
+  ],
+  "passi": [
+   {
+    "t": "Identifica la debolezza",
+    "d": "n piccolo/fattorizzabile, p-q vicini, e piccolo, d piccolo, stesso n, primi riusati, phi/d/dp dati.",
+    "note": "notes/crypto/rsa-attacks.md#Decisione rapida (dall'indizio al colpo)",
+    "card": "RSA: quale debolezza? (albero)"
+   },
+   {
+    "t": "Prova gli attacchi offline",
+    "d": "Lo script tenta e-piccolo, Fermat, Pollard, Wiener; con p,q decifra.",
+    "cmd": "python3 templates/rsa_toolkit.py n=<N> e=<E> c=<C>",
+    "note": "notes/crypto/rsa-attacks.md#Formule chiave",
+    "card": "RSA: prova gli attacchi offline"
+   },
+   {
+    "t": "Più moduli? fattore comune / Håstad",
+    "d": "gcd tra moduli; e=3 su 3 destinatari = Håstad (CRT+radice cubica).",
+    "cmd": "python3 -c 'import math;print(math.gcd(n1,n2))'",
+    "note": "notes/crypto/rsa-attacks.md#Håstad (e=3, 3 destinatari)",
+    "card": "RSA: fattore comune tra due moduli"
+   }
+  ],
+  "poi": [],
+  "link": []
+ },
+ {
+  "id": "web-source",
+  "titolo": "Web — trova sorgenti e injection",
+  "cat": "web",
+  "quando": "Challenge web: prima leggi il codice, poi cerchi il punto di injection",
+  "tags": [
+   "web",
+   "recon",
+   "git",
+   "sqli",
+   "ssti",
+   "source"
+  ],
+  "passi": [
+   {
+    "t": "Cerca i sorgenti",
+    "d": "robots, commenti, source map, backup, /.git, /.env.",
+    "cmd": "curl -s URL | grep -oE 'href=\"[^\"]*\"|<!--.*-->' ; curl -s URL/robots.txt",
+    "note": "notes/web/recon-e-sorgenti.md#File e percorsi da provare sempre",
+    "card": "Recon web: dove guardare prima"
+   },
+   {
+    "t": ".git esposto -> ricostruisci",
+    "d": "git-dumper e guarda la history.",
+    "cmd": "git-dumper http://target/.git/ out/ && (cd out && git log -p)",
+    "note": "notes/web/recon-e-sorgenti.md#.git esposto → ricostruisci la repo",
+    "card": ".git esposto: git-dumper"
+   },
+   {
+    "t": "Trova l'injection",
+    "d": "SQLi/SSTI/SSRF/LFI/cmd injection a seconda di dove finisce il tuo input.",
+    "note": "notes/web/injection.md#SQL injection",
+    "card": "SQLi: logic/UNION/blind/time"
+   }
+  ],
+  "poi": [],
+  "link": []
+ },
+ {
+  "id": "usb-hid",
+  "titolo": "USB in pcap — tastiera e mouse",
+  "cat": "net",
+  "quando": "Cattura di traffico USB (USBPcap): ricostruire tasti o disegno",
+  "tags": [
+   "usb",
+   "hid",
+   "tastiera",
+   "mouse",
+   "pcap",
+   "network"
+  ],
+  "passi": [
+   {
+    "t": "Che USB è?",
+    "d": "Class 3=HID, 8=storage.",
+    "cmd": "tshark -r usb.pcapng -T fields -e usb.descriptor.bInterfaceClass | sort -u",
+    "note": "notes/network/usb-hid.md#Capire cosa c'è",
+    "card": "USB nel pcap: HID tastiera/mouse/storage"
+   },
+   {
+    "t": "Tastiera -> tasti",
+    "d": "Decodifica i report HID.",
+    "cmd": "tshark -r usb.pcapng -Y usbhid.data -T fields -e usbhid.data > r.txt ; python3 templates/usb_hid_decode.py r.txt",
+    "note": "notes/network/usb-hid.md#Tastiera HID → tasti digitati",
+    "card": "USB tastiera: pcap -> tasti"
+   },
+   {
+    "t": "Mouse -> disegno",
+    "d": "Somma dx,dy e plotta i punti con bottone premuto.",
+    "note": "notes/network/usb-hid.md#Mouse HID → disegno"
+   }
+  ],
+  "poi": [],
+  "link": []
+ },
+ {
+  "id": "jwt",
+  "titolo": "JWT — rompere il token",
+  "cat": "web",
+  "quando": "Un cookie/token a 3 parti base64url (xxx.yyy.zzz)",
+  "tags": [
+   "jwt",
+   "alg none",
+   "hmac",
+   "auth",
+   "web"
+  ],
+  "passi": [
+   {
+    "t": "Leggi e modifica",
+    "d": "Decodifica header/payload, punta a admin:true.",
+    "cmd": "echo PAYLOAD | base64 -d",
+    "note": "notes/web/jwt-e-auth.md#Leggi/modifica"
+   },
+   {
+    "t": "Attacca la firma",
+    "d": "alg:none, secret debole, RS256->HS256 confusion.",
+    "note": "notes/web/jwt-e-auth.md#Attacchi classici",
+    "card": "JWT: alg=none, secret debole, RS/HS confusion"
+   },
+   {
+    "t": "Cracca il segreto",
+    "d": "HS256 debole -> rockyou, poi rifirma; Flask session con flask-unsign.",
+    "cmd": "hashcat -m 16500 token.txt vendor/seclists/Passwords/Leaked-Databases/rockyou.txt",
+    "note": "notes/web/jwt-e-auth.md#Flask session cookie",
+    "card": "JWT: cracka il segreto HMAC"
+   }
+  ],
+  "poi": [],
+  "link": []
  }
 ]

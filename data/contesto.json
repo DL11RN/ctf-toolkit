@@ -789,5 +789,30 @@
    "mime"
   ],
   "hint": "python3 templates/mail_from_pcap.py cap.pcapng: SMTP (inviata), IMAP (letta/Inviati), POP3; allegati e flag."
+ },
+ {
+  "id": "pcap-interceptor",
+  "label": "PCAP: flag sparsa / interceptor",
+  "cats": [
+   "net"
+  ],
+  "terms": [
+   "interceptor",
+   "flag spezzettata",
+   "flag sparsa",
+   "un carattere per pacchetto",
+   "1 byte per pacchetto",
+   "tante connessioni uguali",
+   "stesso size",
+   "deinterleave",
+   "interlacciato",
+   "passo fisso",
+   "ogni x pacchetti",
+   "ordine nascosto",
+   "shuffle pacchetti",
+   "ip.id indice",
+   "porta 5555"
+  ],
+  "hint": "Tante connessioni identiche con 1 carattere ciascuna? L'ordine è in un campo header (ip.id/tcp.seq…): usa templates/data_from_pcap.py order auto, oppure Strumenti → Deinterleave. Vedi network/analisi-avanzata."
  }
 ]

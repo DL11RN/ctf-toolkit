@@ -1,5 +1,5 @@
 "use strict";
-/* CTF Toolkit — logica della pagina. I dati arrivano in P (iniettati da scripts/build-triage.py). */
+/* D11-collection — logica della pagina. I dati arrivano in P (iniettati da scripts/build-triage.py). */
 
 const $ = s => document.querySelector(s);
 const $$ = s => [...document.querySelectorAll(s)];
@@ -480,6 +480,41 @@ function intTool() {
     `<p class="note">decimale: ${n.toString()} · hex: 0x${n.toString(16)} · ${be.length} byte</p>`;
 }
 
+/* ===================== deinterleave / passo fisso ===================== */
+function deintPhase(s, step, off) { let o = ""; for (let i = off; i < s.length; i += step) o += s[i]; return o; }
+function renderDeint() {
+  const raw = $("#dein").value.replace(/\s+/g, "");   // ignora spazi e a-capo
+  const out = $("#deout");
+  if (!raw) { out.innerHTML = `<p class="note">Prende 1 carattere ogni X. Con passo fisso mostra le X fasi (offset 0..X-1); con <b>auto</b> prova i passi 2..16 e mette in alto quelli con la flag o più leggibili.</p>`; return; }
+  const stepRaw = $("#destep").value.trim().toLowerCase();
+  const offRaw = $("#deoff").value.trim();
+  const off = offRaw === "" ? null : parseInt(offRaw, 10);
+  if (offRaw !== "" && !(off >= 0)) { out.innerHTML = `<p class="note">Offset non valido: numero ≥ 0, oppure vuoto.</p>`; return; }
+  const phasesFor = step => {
+    const which = (off !== null && off < step) ? [off] : Array.from({ length: step }, (_, p) => p);
+    const res = [];
+    for (const p of which) { const t = deintPhase(raw, step, p); if (t) res.push([`passo ${step} · offset ${p}`, t]); }
+    return res;
+  };
+  let blocks;
+  if (stepRaw === "" || stepRaw === "auto") {
+    let all = [];
+    for (let step = 2; step <= 16; step++) all = all.concat(phasesFor(step));
+    all.sort((a, b) => {
+      const fa = FLAGRE && FLAGRE.test(a[1]) ? 1 : 0, fb = FLAGRE && FLAGRE.test(b[1]) ? 1 : 0;
+      return fb - fa || score(TE.encode(b[1])) - score(TE.encode(a[1]));
+    });
+    blocks = all.slice(0, 20);
+  } else {
+    const step = parseInt(stepRaw, 10);
+    if (!(step >= 1)) { out.innerHTML = `<p class="note">Passo non valido: un numero ≥ 1, vuoto o 'auto'.</p>`; return; }
+    blocks = phasesFor(step);
+    if (!blocks.length) { out.innerHTML = `<p class="note">Offset ${off} fuori range per passo ${step}.</p>`; return; }
+  }
+  out.innerHTML = blocks.length ? blocks.map(([l, t]) => resItem(l, TE.encode(t))).join("")
+    : `<p class="note">Niente da mostrare.</p>`;
+}
+
 /* ===================== proof of work ===================== */
 const POW_SPEED = 1.5e6;   // hash/s per core in Python (indicativo: misura con `pow_solver.py bench`)
 function b64int(s) { try { return [...atob(s)].reduce((a, c) => a * 256 + c.charCodeAt(0), 0); } catch (e) { return NaN; } }
@@ -561,7 +596,7 @@ function renderPow() {
 
 /* ===================== checklist ===================== */
 const CHECKS = [
-  ["🧭 Primi 10 minuti", ["Regole sull'IA lette", "Formato del flag chiaro (impostalo in Strumenti)", "Come si sottomette / penalità", "Aperte tutte le sfide e scaricati gli allegati", "Sfide taggate: facile / media / rognosa"]],
+  ["🧭 Primi 10 minuti", ["Regole di gara lette (strumenti ammessi)", "Formato del flag chiaro (impostalo in Strumenti)", "Come si sottomette / penalità", "Aperte tutte le sfide e scaricati gli allegati", "Sfide taggate: facile / media / rognosa"]],
   ["📦 Qualsiasi file", ["file", "exiftool", "binwalk (estrai in cartella dedicata)", "strings | grep formato flag", "xxd | head (magic bytes)"]],
   ["🌐 Web", ["Sorgente HTML e commenti", "robots.txt / sitemap.xml", "Header e cookie della risposta", "Prova HEAD / OPTIONS / verbi strani", "Parametri GET/POST e sorgente se fornito"]],
   ["🔐 Crypto", ["Che primitiva è? (RSA, XOR, AES, affine…)", "Cosa è noto e cosa controllo?", "C'è un oracolo?", "Parametri sospetti (e piccolo, nonce ripetuto, chiave corta)", "Prefisso noto flag{ per ricavare la chiave"]],
@@ -597,7 +632,7 @@ function init() {
   const cc = $("#ccLink");
   if (P.cyberchef) cc.href = P.cyberchef; else { cc.removeAttribute("href"); cc.textContent = "CyberChef non trovato (./scripts/get-cyberchef.sh)"; }
   $("#tops").innerHTML = TOOL_OPS.map(([n, cls], i) => `<button class="op ${cls}" data-op="${i}">${esc(n)}</button>`).join("");
-  ["#tin", "#tkey", "#iin", "#powin", "#powhost", "#powport"].forEach(s => { $(s).value = ""; });  // niente valori "ripristinati" dal browser
+  ["#tin", "#tkey", "#iin", "#powin", "#powhost", "#powport", "#dein", "#destep", "#deoff"].forEach(s => { $(s).value = ""; });  // niente valori "ripristinati" dal browser
   const fr = store.get("flagre", "(flag|CCIT|OLICYBER)\\{[^}]*\\}"); $("#flagre").value = fr; setFlagRe(fr);
   buildTypes(); loadHash(); buildTypes(); renderChecks(); renderDocs();
   render();
@@ -614,6 +649,8 @@ $("#iin").addEventListener("input", intTool);
 $("#chainsel").addEventListener("change", e => openChain(e.target.value));
 let powDeb;
 ["#powin", "#powhost", "#powport"].forEach(s => $(s).addEventListener("input", () => { clearTimeout(powDeb); powDeb = setTimeout(renderPow, 150); }));
+let deintDeb;
+["#dein", "#destep", "#deoff"].forEach(s => $(s).addEventListener("input", () => { clearTimeout(deintDeb); deintDeb = setTimeout(renderDeint, 150); }));
 
 document.addEventListener("click", e => {
   const t = e.target.closest("[data-copy],[data-open],[data-chain],[data-tag],[data-cat],[data-type],[data-view],[data-op],#more,#ckreset");
